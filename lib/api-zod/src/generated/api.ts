@@ -124,6 +124,15 @@ export const GetRegionStatsResponse = zod.array(GetRegionStatsResponseItem)
 
 
 /**
+ * 서버 인메모리 캐시를 비워 다음 요청 시 구글시트에서 최신 데이터를 다시 가져오도록 함
+ * @summary 원본데이터 캐시 새로고침
+ */
+export const RefreshDashboardResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
  * 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
  * @summary 관리자 원본데이터 접근
  */

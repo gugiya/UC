@@ -258,6 +258,25 @@ const ADMIN_MAX_ATTEMPTS = 5;
 const ADMIN_WINDOW_MS = 15 * 60 * 1000;
 const adminAttempts = new Map<string, { count: number; firstAt: number }>();
 
+// 새로고침 남용 방지: IP별 최소 간격 제한 (Sheets API 과다 호출/쿼터 소모 방지)
+const REFRESH_MIN_INTERVAL_MS = 5 * 1000;
+const refreshLastAt = new Map<string, number>();
+
+// POST /api/dashboard/refresh — 인메모리 캐시를 비워 다음 요청 시 구글시트에서 최신 데이터 재조회
+router.post("/dashboard/refresh", (req, res) => {
+  const ip = req.ip ?? "unknown";
+  const now = Date.now();
+  const last = refreshLastAt.get(ip);
+  if (last && now - last < REFRESH_MIN_INTERVAL_MS) {
+    res.status(429).json({ error: "잠시 후 다시 시도해주세요" });
+    return;
+  }
+  refreshLastAt.set(ip, now);
+  cache.clear();
+  req.log.info("Dashboard cache cleared by refresh request");
+  res.json({ ok: true });
+});
+
 // POST /api/admin/sheet-access
 router.post("/admin/sheet-access", (req, res) => {
   // app 에서 'trust proxy' 설정으로 req.ip 가 신뢰 가능한 클라이언트 IP 를 반환

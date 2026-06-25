@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useGetWeeks } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useGetWeeks, useRefreshDashboard } from "@workspace/api-client-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { LayoutGrid, BarChart3 } from "lucide-react";
+import { LayoutGrid, BarChart3, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import DashboardHeader from "./components/DashboardHeader";
 import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
@@ -13,6 +15,21 @@ export default function Dashboard() {
   const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
   const [selectedWeek, setSelectedWeek] = useState<string>("");
   const [adminOpen, setAdminOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const { mutate: refresh, isPending: isRefreshing } = useRefreshDashboard();
+
+  const handleRefresh = () => {
+    refresh(undefined, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          predicate: (q) => {
+            const key = q.queryKey[0];
+            return typeof key === "string" && key.includes("/dashboard/");
+          },
+        });
+      },
+    });
+  };
 
   useEffect(() => {
     if (weeks && weeks.length > 0 && !selectedWeek) {
@@ -48,7 +65,20 @@ export default function Dashboard() {
                     <BarChart3 size={15} /> 그래프
                   </TabsTrigger>
                 </TabsList>
-                <SearchBar week={selectedWeek} />
+                <div className="flex items-center gap-2">
+                  <SearchBar week={selectedWeek} />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRefresh}
+                    disabled={isRefreshing}
+                    className="gap-1.5 shrink-0"
+                    title="원본데이터를 다시 불러옵니다"
+                  >
+                    <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
+                    새로고침
+                  </Button>
+                </div>
               </div>
 
               <TabsContent value="cards" className="mt-6">

@@ -146,6 +146,32 @@ paths:
                 items:
                   $ref: "#/components/schemas/RegionStat"
 
+  /dashboard/refresh:
+    post:
+      operationId: refreshDashboard
+      tags: [dashboard]
+      summary: 원본데이터 캐시 새로고침
+      description: 서버 인메모리 캐시를 비워 다음 요청 시 구글시트에서 최신 데이터를 다시 가져오도록 함
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshResult"
+        "429":
+          description: 너무 잦은 요청
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: 서버 오류
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /admin/sheet-access:
     post:
       operationId: adminSheetAccess
@@ -199,6 +225,14 @@ components:
           type: string
       required:
         - status
+
+    RefreshResult:
+      type: object
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
 
     DashboardSummary:
       type: object

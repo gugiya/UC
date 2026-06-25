@@ -9,6 +9,10 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface RefreshResult {
+  ok: boolean;
+}
+
 export interface StatusCounts {
   대기: number;
   진행: number;

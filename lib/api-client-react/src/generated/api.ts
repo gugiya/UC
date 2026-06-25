@@ -31,6 +31,7 @@ import type {
   HealthStatus,
   PersonStat,
   Project,
+  RefreshResult,
   RegionStat
 } from './api.schemas';
 
@@ -556,6 +557,77 @@ export function useGetRegionStats<TData = Awaited<ReturnType<typeof getRegionSta
 
 
 
+
+export const getRefreshDashboardUrl = () => {
+
+
+
+
+  return `/api/dashboard/refresh`
+}
+
+/**
+ * 서버 인메모리 캐시를 비워 다음 요청 시 구글시트에서 최신 데이터를 다시 가져오도록 함
+ * @summary 원본데이터 캐시 새로고침
+ */
+export const refreshDashboard = async ( options?: RequestInit): Promise<RefreshResult> => {
+
+  return customFetch<RefreshResult>(getRefreshDashboardUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRefreshDashboardMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshDashboard>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshDashboard>>, TError,void, TContext> => {
+
+const mutationKey = ['refreshDashboard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshDashboard>>, void> = () => {
+
+
+          return  refreshDashboard(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshDashboardMutationResult = NonNullable<Awaited<ReturnType<typeof refreshDashboard>>>
+
+    export type RefreshDashboardMutationError = ErrorType<Error>
+
+    /**
+ * @summary 원본데이터 캐시 새로고침
+ */
+export const useRefreshDashboard = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshDashboard>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof refreshDashboard>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRefreshDashboardMutationOptions(options));
+    }
 
 export const getAdminSheetAccessUrl = () => {
 
