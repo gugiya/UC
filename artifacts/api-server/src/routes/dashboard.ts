@@ -45,40 +45,27 @@ interface SheetRow {
   contractAmount: string;
   orderDate: string;
   constructionType: string;
-}
-
-interface DistanceRow {
-  week: string;
-  person: string;
+  // AT열(index 45): "구축지역" — "부산/부산시 해운대구" 형식에서 "/" 앞 내용만 사용
   region: string;
 }
 
-async function fetchSheetData(): Promise<{ projects: SheetRow[]; distances: DistanceRow[] }> {
-  return getCached("sheet_all", async () => {
+function extractRegion(raw: string): string {
+  if (!raw) return "";
+  return raw.split("/")[0].trim();
+}
+
+async function fetchProjects(): Promise<SheetRow[]> {
+  return getCached("sheet_projects", async () => {
     const connectors = new ReplitConnectors();
+    const res = await connectors.proxy(
+      "google-sheet",
+      `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:AZ500")}`,
+      { method: "GET" }
+    );
+    const data = (await res.json()) as SheetValuesResponse;
+    const rows = (data.values ?? []).slice(1).filter((r) => r[0]);
 
-    const [projRes, distRes] = await Promise.all([
-      connectors.proxy(
-        "google-sheet",
-        `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:Z500")}`,
-        { method: "GET" }
-      ),
-      connectors.proxy(
-        "google-sheet",
-        `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("거리!A1:C500")}`,
-        { method: "GET" }
-      ),
-    ]);
-
-    const [projData, distData] = (await Promise.all([
-      projRes.json(),
-      distRes.json(),
-    ])) as [SheetValuesResponse, SheetValuesResponse];
-
-    const projRows = (projData.values ?? []).slice(1).filter((r) => r[0]);
-    const distRows = (distData.values ?? []).slice(1).filter((r) => r[0]);
-
-    const projects: SheetRow[] = projRows.map((r) => ({
+    return rows.map((r) => ({
       week: r[0] ?? "",
       person: r[1] ?? "",
       projectCode: r[2] ?? "",
@@ -91,22 +78,15 @@ async function fetchSheetData(): Promise<{ projects: SheetRow[]; distances: Dist
       contractAmount: r[15] ?? "",
       orderDate: r[14] ?? "",
       constructionType: r[25] ?? "",
+      region: extractRegion(r[45] ?? ""),
     }));
-
-    const distances: DistanceRow[] = distRows.map((r) => ({
-      week: r[0] ?? "",
-      person: r[1] ?? "",
-      region: r[2] ?? "",
-    }));
-
-    return { projects, distances };
   });
 }
 
 // GET /api/dashboard/weeks
 router.get("/dashboard/weeks", async (req, res) => {
   try {
-    const { projects } = await fetchSheetData();
+    const projects = await fetchProjects();
     const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort();
     res.json(weeks);
   } catch (err) {
@@ -121,7 +101,7 @@ router.get("/dashboard/summary", async (req, res) => {
     const parsed = GetDashboardSummaryQueryParams.safeParse(req.query);
     const week = parsed.success ? parsed.data.week : undefined;
 
-    const { projects } = await fetchSheetData();
+    const projects = await fetchProjects();
     const filtered = week ? projects.filter((p) => p.week === week) : projects;
     const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort();
 
@@ -133,7 +113,6 @@ router.get("/dashboard/summary", async (req, res) => {
     }
 
     const persons = [...new Set(filtered.map((p) => p.person))].filter(Boolean);
-
     res.json({ totalProjects: filtered.length, statusCounts, totalPersons: persons.length, weeks });
   } catch (err) {
     req.log.error({ err }, "Failed to fetch summary");
@@ -147,15 +126,13 @@ router.get("/dashboard/by-person", async (req, res) => {
     const parsed = GetByPersonQueryParams.safeParse(req.query);
     const week = parsed.success ? parsed.data.week : undefined;
 
-    const { projects, distances } = await fetchSheetData();
-    const filteredProjects = week ? projects.filter((p) => p.week === week) : projects;
-    const filteredDistances = week ? distances.filter((d) => d.week === week) : distances;
+    const projects = await fetchProjects();
+    const filtered = week ? projects.filter((p) => p.week === week) : projects;
 
-    const persons = [...new Set(filteredProjects.map((p) => p.person))].filter(Boolean).sort();
+    const persons = [...new Set(filtered.map((p) => p.person))].filter(Boolean).sort();
 
     const result = persons.map((name) => {
-      const myProjects = filteredProjects.filter((p) => p.person === name);
-      const myDistances = filteredDistances.filter((d) => d.person === name);
+      const myProjects = filtered.filter((p) => p.person === name);
 
       const statusCounts = { 진행: 0, 완료: 0, 보류: 0, 지연: 0 };
       for (const p of myProjects) {
@@ -169,16 +146,21 @@ router.get("/dashboard/by-person", async (req, res) => {
           ? Math.round((statusCounts["완료"] / myProjects.length) * 100)
           : 0;
 
+      // AT열에서 추출한 지역 집계 (빈 지역 제외)
       const regionMap = new Map<string, number>();
-      for (const d of myDistances) {
-        regionMap.set(d.region, (regionMap.get(d.region) ?? 0) + 1);
+      for (const p of myProjects) {
+        if (p.region) {
+          regionMap.set(p.region, (regionMap.get(p.region) ?? 0) + 1);
+        }
       }
       const topRegions = [...regionMap.entries()]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 5)
         .map(([region, count]) => ({ region, count }));
 
-      return { name, total: myProjects.length, statusCounts, progressRate, regionCount: myDistances.length, topRegions };
+      const regionCount = myProjects.filter((p) => p.region).length;
+
+      return { name, total: myProjects.length, statusCounts, progressRate, regionCount, topRegions };
     });
 
     res.json(result);
@@ -196,7 +178,7 @@ router.get("/dashboard/projects", async (req, res) => {
       ? parsed.data
       : { week: undefined, person: undefined, status: undefined };
 
-    const { projects } = await fetchSheetData();
+    const projects = await fetchProjects();
 
     let filtered = projects;
     if (week) filtered = filtered.filter((p) => p.week === week);
@@ -233,15 +215,16 @@ router.get("/dashboard/region-stats", async (req, res) => {
       ? parsed.data
       : { week: undefined, person: undefined };
 
-    const { distances } = await fetchSheetData();
+    const projects = await fetchProjects();
 
-    let filtered = distances;
-    if (week) filtered = filtered.filter((d) => d.week === week);
-    if (person) filtered = filtered.filter((d) => d.person === person);
+    let filtered = projects;
+    if (week) filtered = filtered.filter((p) => p.week === week);
+    if (person) filtered = filtered.filter((p) => p.person === person);
 
     const map = new Map<string, number>();
-    for (const d of filtered) {
-      const key = `${d.person}||${d.region}`;
+    for (const p of filtered) {
+      if (!p.region) continue;
+      const key = `${p.person}||${p.region}`;
       map.set(key, (map.get(key) ?? 0) + 1);
     }
 
