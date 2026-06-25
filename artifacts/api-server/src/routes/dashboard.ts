@@ -46,6 +46,8 @@ interface SheetRow {
   constructionStartDate: string; // AC열 index 28
   constructionEndDate: string;   // AE열 index 30
   constructionType: string;
+  contractedHours: number;       // AI열 index 34 표준공수(계약공수)
+  investedHours: number;         // AK열 index 36 투입공수
   // AT열(index 45): "구축지역" — "부산/부산시 해운대구" 형식에서 "/" 앞 내용만 사용
   region: string;
 }
@@ -80,6 +82,8 @@ async function fetchProjects(): Promise<SheetRow[]> {
       constructionStartDate: r[28] ?? "",
       constructionEndDate: r[30] ?? "",
       constructionType: r[25] ?? "",
+      contractedHours: parseFloat(r[34] ?? "0") || 0,
+      investedHours: parseFloat(r[36] ?? "0") || 0,
       region: extractRegion(r[45] ?? ""),
     }));
   });
@@ -143,10 +147,11 @@ router.get("/dashboard/by-person", async (req, res) => {
         }
       }
 
-      const progressRate =
-        myProjects.length > 0
-          ? Math.round((statusCounts["완료"] / myProjects.length) * 100)
-          : 0;
+      const totalContracted = myProjects.reduce((s, p) => s + p.contractedHours, 0);
+      const totalInvested = myProjects.reduce((s, p) => s + p.investedHours, 0);
+      const progressRate = totalContracted > 0
+        ? Math.min(Math.round((totalInvested / totalContracted) * 100), 100)
+        : 0;
 
       // AT열에서 추출한 지역 집계 (빈 지역 제외)
       const regionMap = new Map<string, number>();

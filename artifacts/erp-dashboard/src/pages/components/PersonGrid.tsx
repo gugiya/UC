@@ -60,7 +60,10 @@ export default function PersonGrid({ week }: PersonGridProps) {
               {/* Progress */}
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="font-medium text-foreground">진행률</span>
+                  <span className="font-medium text-foreground">
+                    진행률
+                    <span className="ml-1 text-[10px] font-normal text-muted-foreground">(계약공수대비 진행률)</span>
+                  </span>
                   <span className="font-bold text-primary">{Math.round(person.progressRate)}%</span>
                 </div>
                 <Progress value={person.progressRate} className="h-2.5 bg-muted" />
