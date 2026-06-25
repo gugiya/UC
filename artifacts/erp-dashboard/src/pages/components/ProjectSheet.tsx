@@ -276,7 +276,7 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <MapPin size={16} />
-                      <span>이동지역: <span className="font-medium text-foreground">{project.region || "-"}</span></span>
+                      <span>이동지역: <span className="font-medium text-foreground">{project.regionFull || project.region || "-"}</span></span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Calendar size={16} />

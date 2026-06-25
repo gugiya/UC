@@ -100,6 +100,7 @@ export const GetProjectsResponseItem = zod.object({
   "constructionEndDate": zod.string().optional(),
   "constructionType": zod.string().optional(),
   "region": zod.string().optional(),
+  "regionFull": zod.string().optional().describe('AT열 원본 이동지역 값 전체 (예 \"경남\/사천시\")'),
   "contractedHours": zod.number().optional(),
   "investedHours": zod.number().optional()
 })

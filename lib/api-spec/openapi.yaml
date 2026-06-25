@@ -425,6 +425,9 @@ components:
           type: string
         region:
           type: string
+        regionFull:
+          type: string
+          description: AT열 원본 이동지역 값 전체 (예 "경남/사천시")
         contractedHours:
           type: number
         investedHours:

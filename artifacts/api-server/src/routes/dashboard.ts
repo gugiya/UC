@@ -54,6 +54,8 @@ interface SheetRow {
   investedHours: number;         // AK열 index 36 투입공수
   // AT열(index 45): "구축지역" — "부산/부산시 해운대구" 형식에서 "/" 앞 내용만 사용
   region: string;
+  // AT열(index 45) 원본값 전체 (예: "경남/사천시") — 프로젝트 상세에서만 사용
+  regionFull: string;
 }
 
 function extractRegion(raw: string): string {
@@ -101,6 +103,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
       contractedHours: parseFloat(r[70] ?? "0") || 0,  // BS열 표준공수
       investedHours: parseFloat(r[71] ?? "0") || 0,   // BT열 투입공수
       region: extractRegion(r[45] ?? ""),
+      regionFull: (r[45] ?? "").trim(),
     }));
   });
 }
@@ -247,6 +250,7 @@ router.get("/dashboard/projects", async (req, res) => {
       constructionEndDate: p.constructionEndDate,
       constructionType: p.constructionType,
       region: p.region,
+      regionFull: p.regionFull,
       contractedHours: p.contractedHours,
       investedHours: p.investedHours,
     }));

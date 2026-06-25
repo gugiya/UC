@@ -2,3 +2,4 @@
 - [Week label sorting](week-label-sorting.md) — "YYYY년 MM월 N주차" 정렬은 파서 비교 필수(문자열 .sort()는 10주차<2주차 버그)
 - [Replit proxy & client IP](replit-proxy-ip.md) — IP 기반 rate limit/로깅은 trust proxy + req.ip 사용, x-forwarded-for 직접 파싱 금지
 - [Recharts stacked-bar total label](recharts-stacked-total-label.md) — show stack total via LabelList on the last Bar; zero top segment is fine
+- [이동지역 region vs regionFull](region-field-semantics.md) — region=분류값(필터/집계), regionFull=AT열 원본(상세 표시만). 합치지 말 것

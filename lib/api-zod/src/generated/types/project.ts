@@ -21,6 +21,8 @@ export interface Project {
   constructionEndDate?: string;
   constructionType?: string;
   region?: string;
+  /** AT열 원본 이동지역 값 전체 (예 "경남/사천시") */
+  regionFull?: string;
   contractedHours?: number;
   investedHours?: number;
 }
