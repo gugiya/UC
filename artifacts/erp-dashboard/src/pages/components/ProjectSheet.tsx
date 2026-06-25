@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useGetProjects, getGetProjectsQueryKey } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, UserCircle2, Calendar, FileText, Banknote, MapPin } from "lucide-react";
+import { Building2, UserCircle2, Calendar, FileText, Banknote, MapPin, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 interface ProjectSheetProps {
   person: string | null;
@@ -11,6 +11,8 @@ interface ProjectSheetProps {
   statusFilter?: string | null;
   onClose: () => void;
 }
+
+const STATUS_ORDER = ["전체", "대기", "진행", "완료", "지연", "보류"];
 
 const STATUS_COLOR: Record<string, string> = {
   진행: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800",
@@ -20,53 +22,158 @@ const STATUS_COLOR: Record<string, string> = {
   대기: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border-gray-200 dark:border-gray-700",
 };
 
-const getStatusColor = (status: string) =>
+const STATUS_ACTIVE: Record<string, string> = {
+  전체: "bg-slate-800 text-white border-slate-800 dark:bg-slate-200 dark:text-slate-900",
+  대기: "bg-gray-500 text-white border-gray-500",
+  진행: "bg-blue-500 text-white border-blue-500",
+  완료: "bg-green-500 text-white border-green-500",
+  지연: "bg-red-500 text-white border-red-500",
+  보류: "bg-orange-500 text-white border-orange-500",
+};
+
+const STATUS_INACTIVE: Record<string, string> = {
+  전체: "bg-transparent text-slate-600 border-slate-200 hover:bg-slate-50 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-800",
+  대기: "bg-transparent text-gray-600 border-gray-200 hover:bg-gray-50 dark:text-gray-400 dark:border-gray-800",
+  진행: "bg-transparent text-blue-600 border-blue-200 hover:bg-blue-50 dark:text-blue-400 dark:border-blue-900",
+  완료: "bg-transparent text-green-600 border-green-200 hover:bg-green-50 dark:text-green-400 dark:border-green-900",
+  지연: "bg-transparent text-red-600 border-red-200 hover:bg-red-50 dark:text-red-400 dark:border-red-900",
+  보류: "bg-transparent text-orange-600 border-orange-200 hover:bg-orange-50 dark:text-orange-400 dark:border-orange-900",
+};
+
+const getStatusBadgeColor = (status: string) =>
   STATUS_COLOR[status] ?? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700";
+
+type SortKey = "status" | "startDate" | "endDate" | "customer";
+type SortDir = "asc" | "desc";
+
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: "status",    label: "구축상태" },
+  { key: "startDate", label: "구축시작일" },
+  { key: "endDate",   label: "완료예정일" },
+  { key: "customer",  label: "고객사명" },
+];
+
+const STATUS_RANK: Record<string, number> = { 대기: 0, 진행: 1, 완료: 2, 지연: 3, 보류: 4 };
 
 export default function ProjectSheet({ person, week, statusFilter, onClose }: ProjectSheetProps) {
   const isOpen = !!person;
 
-  const queryParams = {
-    person: person || "",
-    week,
-    ...(statusFilter ? { status: statusFilter } : {}),
-  };
+  const [activeStatus, setActiveStatus] = useState<string>("전체");
+  const [sortKey, setSortKey] = useState<SortKey>("status");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
 
-  const { data: projects, isLoading } = useGetProjects(
+  // 외부에서 statusFilter 변경 시 패널 내부 필터 동기화
+  useEffect(() => {
+    setActiveStatus(statusFilter ?? "전체");
+  }, [statusFilter, person]);
+
+  // 전체 목록을 한 번에 가져오고 클라이언트에서 필터/정렬
+  const queryParams = { person: person || "", week };
+  const { data: allProjects, isLoading } = useGetProjects(
     queryParams,
-    {
-      query: {
-        enabled: isOpen,
-        queryKey: getGetProjectsQueryKey(queryParams),
-      },
-    }
+    { query: { enabled: isOpen, queryKey: getGetProjectsQueryKey(queryParams) } }
   );
 
-  const title = statusFilter
-    ? `${person} — ${statusFilter} 목록`
-    : `${person} 담당 프로젝트`;
+  const displayed = useMemo(() => {
+    if (!allProjects) return [];
+    let list = activeStatus === "전체"
+      ? [...allProjects]
+      : allProjects.filter((p) => p.status === activeStatus);
 
-  const description = statusFilter
-    ? `${week} · '${statusFilter}' 상태 프로젝트만 표시합니다.`
-    : `${week} · 해당 주차에 할당된 전체 프로젝트 목록입니다.`;
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === "status") {
+        cmp = (STATUS_RANK[a.status] ?? 99) - (STATUS_RANK[b.status] ?? 99);
+      } else if (sortKey === "startDate") {
+        cmp = (a.constructionStartDate || "").localeCompare(b.constructionStartDate || "");
+      } else if (sortKey === "endDate") {
+        cmp = (a.constructionEndDate || "").localeCompare(b.constructionEndDate || "");
+      } else if (sortKey === "customer") {
+        cmp = (a.customer || "").localeCompare(b.customer || "", "ko");
+      }
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return list;
+  }, [allProjects, activeStatus, sortKey, sortDir]);
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const SortIcon = ({ k }: { k: SortKey }) => {
+    if (sortKey !== k) return <ArrowUpDown size={12} className="opacity-40" />;
+    return sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />;
+  };
+
+  // 상태별 건수 집계
+  const countByStatus = useMemo(() => {
+    if (!allProjects) return {} as Record<string, number>;
+    return allProjects.reduce<Record<string, number>>((acc, p) => {
+      acc[p.status] = (acc[p.status] ?? 0) + 1;
+      return acc;
+    }, {});
+  }, [allProjects]);
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full sm:max-w-xl md:max-w-2xl overflow-y-auto p-0 flex flex-col">
-        <div className="p-6 border-b bg-card sticky top-0 z-10">
+        {/* 헤더 */}
+        <div className="p-6 border-b bg-card sticky top-0 z-10 space-y-4">
           <SheetHeader>
-            <SheetTitle className="text-2xl font-bold flex items-center gap-3 flex-wrap">
-              {title}
-              {statusFilter && (
-                <Badge variant="outline" className={`text-xs font-medium ${getStatusColor(statusFilter)}`}>
-                  {statusFilter}
-                </Badge>
-              )}
+            <SheetTitle className="text-2xl font-bold">
+              {person} 담당 프로젝트
             </SheetTitle>
-            <SheetDescription>{description}</SheetDescription>
+            <SheetDescription>{week} · 총 {allProjects?.length ?? 0}건</SheetDescription>
           </SheetHeader>
+
+          {/* 상태 필터 */}
+          <div className="flex flex-wrap gap-1.5">
+            {STATUS_ORDER.map((s) => {
+              const isActive = activeStatus === s;
+              const count = s === "전체" ? (allProjects?.length ?? 0) : (countByStatus[s] ?? 0);
+              return (
+                <button
+                  key={s}
+                  onClick={() => setActiveStatus(s)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold transition-colors ${isActive ? STATUS_ACTIVE[s] : STATUS_INACTIVE[s]}`}
+                >
+                  {s}
+                  <span className={`rounded-full px-1 text-[10px] font-bold ${isActive ? "bg-white/20" : "bg-black/10 dark:bg-white/10"}`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 정렬 */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground shrink-0">정렬:</span>
+            <div className="flex gap-1.5 flex-wrap">
+              {SORT_OPTIONS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => handleSort(key)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${
+                    sortKey === key
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-transparent text-muted-foreground border-border hover:bg-muted"
+                  }`}
+                >
+                  {label}
+                  <SortIcon k={key} />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
+        {/* 목록 */}
         <div className="p-6 flex-1 bg-muted/20">
           {isLoading ? (
             <div className="space-y-4">
@@ -74,27 +181,23 @@ export default function ProjectSheet({ person, week, statusFilter, onClose }: Pr
                 <Skeleton key={i} className="h-32 w-full rounded-lg" />
               ))}
             </div>
-          ) : projects && projects.length > 0 ? (
+          ) : displayed.length > 0 ? (
             <div className="space-y-4">
-              {projects.map((project, idx) => (
+              {displayed.map((project, idx) => (
                 <div key={idx} className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline" className="font-mono text-xs text-muted-foreground bg-muted/50 border-none">
-                          {project.projectCode}
-                        </Badge>
-                      </div>
-                      <h3 className="text-lg font-bold text-foreground">
-                        {project.customer}
-                      </h3>
+                      <Badge variant="outline" className="font-mono text-xs text-muted-foreground bg-muted/50 border-none mb-1">
+                        {project.projectCode}
+                      </Badge>
+                      <h3 className="text-lg font-bold text-foreground">{project.customer}</h3>
                     </div>
-                    <Badge variant="outline" className={`px-2.5 py-0.5 shrink-0 ${getStatusColor(project.status)}`}>
+                    <Badge variant="outline" className={`px-2.5 py-0.5 shrink-0 ${getStatusBadgeColor(project.status)}`}>
                       {project.status}
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm mt-5">
+                  <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <UserCircle2 size={16} />
                       <span>PM: <span className="font-medium text-foreground">{project.pm}</span></span>
