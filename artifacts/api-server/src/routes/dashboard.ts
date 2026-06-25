@@ -62,7 +62,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
     const connectors = new ReplitConnectors();
     const res = await connectors.proxy(
       "google-sheet",
-      `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:AZ500")}`,
+      `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:BZ500")}`,
       { method: "GET" }
     );
     const data = (await res.json()) as SheetValuesResponse;
@@ -82,8 +82,8 @@ async function fetchProjects(): Promise<SheetRow[]> {
       constructionStartDate: r[28] ?? "",
       constructionEndDate: r[30] ?? "",
       constructionType: r[25] ?? "",
-      contractedHours: parseFloat(r[34] ?? "0") || 0,
-      investedHours: parseFloat(r[36] ?? "0") || 0,
+      contractedHours: parseFloat(r[70] ?? "0") || 0,  // BS열 표준공수
+      investedHours: parseFloat(r[71] ?? "0") || 0,   // BT열 투입공수
       region: extractRegion(r[45] ?? ""),
     }));
   });
