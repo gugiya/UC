@@ -88,7 +88,11 @@ export default function ProjectSheet({ person, week, onClose }: ProjectSheetProp
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Calendar size={16} />
-                      <span>수주일: <span className="font-medium text-foreground">{project.orderDate}</span></span>
+                      <span>구축시작일: <span className="font-medium text-foreground">{project.constructionStartDate || "-"}</span></span>
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Calendar size={16} />
+                      <span>완료예정일: <span className="font-medium text-foreground">{project.constructionEndDate || "-"}</span></span>
                     </div>
                   </div>
                 </div>

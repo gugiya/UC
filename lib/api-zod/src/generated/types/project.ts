@@ -17,6 +17,7 @@ export interface Project {
   module: string;
   progressStandard: string;
   contractAmount: string;
-  orderDate: string;
+  constructionStartDate?: string;
+  constructionEndDate?: string;
   constructionType?: string;
 }

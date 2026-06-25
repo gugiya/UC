@@ -265,7 +265,9 @@ components:
           type: string
         contractAmount:
           type: string
-        orderDate:
+        constructionStartDate:
+          type: string
+        constructionEndDate:
           type: string
         constructionType:
           type: string

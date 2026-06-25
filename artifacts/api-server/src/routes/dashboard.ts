@@ -43,7 +43,8 @@ interface SheetRow {
   module: string;
   progressStandard: string;
   contractAmount: string;
-  orderDate: string;
+  constructionStartDate: string; // AC열 index 28
+  constructionEndDate: string;   // AE열 index 30
   constructionType: string;
   // AT열(index 45): "구축지역" — "부산/부산시 해운대구" 형식에서 "/" 앞 내용만 사용
   region: string;
@@ -76,7 +77,8 @@ async function fetchProjects(): Promise<SheetRow[]> {
       module: r[10] ?? "",
       progressStandard: r[24] ?? "",
       contractAmount: r[15] ?? "",
-      orderDate: r[14] ?? "",
+      constructionStartDate: r[28] ?? "",
+      constructionEndDate: r[30] ?? "",
       constructionType: r[25] ?? "",
       region: extractRegion(r[45] ?? ""),
     }));
@@ -195,7 +197,8 @@ router.get("/dashboard/projects", async (req, res) => {
       module: p.module,
       progressStandard: p.progressStandard,
       contractAmount: p.contractAmount,
-      orderDate: p.orderDate,
+      constructionStartDate: p.constructionStartDate,
+      constructionEndDate: p.constructionEndDate,
       constructionType: p.constructionType,
     }));
 

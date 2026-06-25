@@ -86,7 +86,8 @@ export const GetProjectsResponseItem = zod.object({
   "module": zod.string(),
   "progressStandard": zod.string(),
   "contractAmount": zod.string(),
-  "orderDate": zod.string(),
+  "constructionStartDate": zod.string().optional(),
+  "constructionEndDate": zod.string().optional(),
   "constructionType": zod.string().optional()
 })
 export const GetProjectsResponse = zod.array(GetProjectsResponseItem)
