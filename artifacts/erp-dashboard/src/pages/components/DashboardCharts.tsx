@@ -144,7 +144,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
               <CardDescription>총 {summary.totalProjects}건의 상태별 비율</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={statusChartConfig} className="mx-auto aspect-square max-h-[320px]">
+              <ChartContainer config={statusChartConfig} className="mx-auto h-[320px] w-full">
                 <PieChart>
                   <ChartTooltip content={<ChartTooltipContent nameKey="status" />} />
                   <Pie
@@ -155,11 +155,20 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                     outerRadius={110}
                     strokeWidth={2}
                     paddingAngle={2}
+                    isAnimationActive={false}
                   >
                     {statusPieData.map((entry) => (
                       <Cell key={entry.status} fill={entry.fill} />
                     ))}
-                    <LabelList dataKey="count" className="fill-white" fontSize={13} fontWeight={600} />
+                    <LabelList
+                      dataKey="count"
+                      fill="#ffffff"
+                      stroke="rgba(15,23,42,0.55)"
+                      strokeWidth={2.5}
+                      fontSize={15}
+                      fontWeight={700}
+                      style={{ paintOrder: "stroke" }}
+                    />
                   </Pie>
                   <ChartLegend content={<ChartLegendContent nameKey="status" />} />
                 </PieChart>
