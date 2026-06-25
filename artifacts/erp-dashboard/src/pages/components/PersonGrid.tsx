@@ -11,13 +11,40 @@ interface PersonGridProps {
   week: string;
 }
 
+const STATUS_STYLES: Record<string, string> = {
+  대기: "bg-gray-50 dark:bg-gray-950/30 border-gray-100 dark:border-gray-900/50 hover:bg-gray-100 dark:hover:bg-gray-900/50 text-gray-600 dark:text-gray-400",
+  진행: "bg-blue-50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400",
+  완료: "bg-green-50 dark:bg-green-950/30 border-green-100 dark:border-green-900/50 hover:bg-green-100 dark:hover:bg-green-900/50 text-green-600 dark:text-green-400",
+  지연: "bg-red-50 dark:bg-red-950/30 border-red-100 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400",
+  보류: "bg-orange-50 dark:bg-orange-950/30 border-orange-100 dark:border-orange-900/50 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-orange-600 dark:text-orange-400",
+};
+
+const STATUS_ORDER = ["대기", "진행", "완료", "지연", "보류"] as const;
+
 export default function PersonGrid({ week }: PersonGridProps) {
   const { data: persons, isLoading } = useGetByPerson(
     { week },
     { query: { enabled: !!week, queryKey: getGetByPersonQueryKey({ week }) } }
   );
-  
+
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
+  const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+
+  const openAll = (name: string) => {
+    setSelectedPerson(name);
+    setSelectedStatus(null);
+  };
+
+  const openByStatus = (name: string, status: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedPerson(name);
+    setSelectedStatus(status);
+  };
+
+  const handleClose = () => {
+    setSelectedPerson(null);
+    setSelectedStatus(null);
+  };
 
   if (isLoading || !persons) {
     return (
@@ -33,13 +60,16 @@ export default function PersonGrid({ week }: PersonGridProps) {
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {persons.map((person) => (
-          <Card 
-            key={person.name} 
-            className="group cursor-pointer hover:border-primary/50 hover:shadow-md transition-all duration-200 border-border overflow-hidden"
-            onClick={() => setSelectedPerson(person.name)}
+          <Card
+            key={person.name}
+            className="group border-border overflow-hidden"
             data-testid={`card-person-${person.name}`}
           >
-            <CardHeader className="pb-3 border-b border-border bg-muted/30">
+            {/* 헤더: 이름 + 화살표 → 전체 목록 */}
+            <CardHeader
+              className="pb-3 border-b border-border bg-muted/30 cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => openAll(person.name)}
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -55,8 +85,9 @@ export default function PersonGrid({ week }: PersonGridProps) {
                 </div>
               </div>
             </CardHeader>
+
             <CardContent className="p-5 space-y-5">
-              
+
               {/* Progress */}
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
@@ -69,28 +100,18 @@ export default function PersonGrid({ week }: PersonGridProps) {
                 <Progress value={person.progressRate} className="h-2.5 bg-muted" />
               </div>
 
-              {/* Status Counts */}
+              {/* Status Counts — 클릭 시 해당 상태만 필터 */}
               <div className="grid grid-cols-5 gap-2">
-                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-50 dark:bg-gray-950/30 border border-gray-100 dark:border-gray-900/50">
-                  <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">대기</span>
-                  <span className="text-lg font-bold text-foreground">{person.statusCounts["대기"] || 0}</span>
-                </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50">
-                  <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 mb-1">진행</span>
-                  <span className="text-lg font-bold text-foreground">{person.statusCounts["진행"] || 0}</span>
-                </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-100 dark:border-green-900/50">
-                  <span className="text-[11px] font-semibold text-green-600 dark:text-green-400 mb-1">완료</span>
-                  <span className="text-lg font-bold text-foreground">{person.statusCounts["완료"] || 0}</span>
-                </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
-                  <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 mb-1">지연</span>
-                  <span className="text-lg font-bold text-foreground">{person.statusCounts["지연"] || 0}</span>
-                </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-orange-50 dark:bg-orange-950/30 border border-orange-100 dark:border-orange-900/50">
-                  <span className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 mb-1">보류</span>
-                  <span className="text-lg font-bold text-foreground">{person.statusCounts["보류"] || 0}</span>
-                </div>
+                {STATUS_ORDER.map((status) => (
+                  <button
+                    key={status}
+                    onClick={(e) => openByStatus(person.name, status, e)}
+                    className={`flex flex-col items-center p-2 rounded-lg border cursor-pointer transition-colors ${STATUS_STYLES[status]}`}
+                  >
+                    <span className="text-[11px] font-semibold mb-1">{status}</span>
+                    <span className="text-lg font-bold text-foreground">{person.statusCounts[status] || 0}</span>
+                  </button>
+                ))}
               </div>
 
               {/* Regions */}
@@ -117,10 +138,11 @@ export default function PersonGrid({ week }: PersonGridProps) {
         ))}
       </div>
 
-      <ProjectSheet 
-        person={selectedPerson} 
-        week={week} 
-        onClose={() => setSelectedPerson(null)} 
+      <ProjectSheet
+        person={selectedPerson}
+        week={week}
+        statusFilter={selectedStatus}
+        onClose={handleClose}
       />
     </>
   );

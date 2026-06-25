@@ -53,6 +53,7 @@ export interface Project {
   constructionStartDate?: string;
   constructionEndDate?: string;
   constructionType?: string;
+  region?: string;
 }
 
 export interface RegionStat {

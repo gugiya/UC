@@ -205,6 +205,7 @@ router.get("/dashboard/projects", async (req, res) => {
       constructionStartDate: p.constructionStartDate,
       constructionEndDate: p.constructionEndDate,
       constructionType: p.constructionType,
+      region: p.region,
     }));
 
     res.json(result);
