@@ -163,11 +163,11 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <TabsTrigger value="status" className="gap-1.5">
           <Activity size={15} /> 구축상태별
         </TabsTrigger>
-        <TabsTrigger value="region" className="gap-1.5">
-          <MapPin size={15} /> 이동지역별
-        </TabsTrigger>
         <TabsTrigger value="person" className="gap-1.5">
           <Users size={15} /> 담당자별
+        </TabsTrigger>
+        <TabsTrigger value="region" className="gap-1.5">
+          <MapPin size={15} /> 이동지역별
         </TabsTrigger>
       </TabsList>
 
