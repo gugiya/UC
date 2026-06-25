@@ -1,16 +1,18 @@
 import React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Calendar, LayoutDashboard } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar, LayoutDashboard, ShieldCheck } from "lucide-react";
 
 interface DashboardHeaderProps {
   weeks: string[];
   selectedWeek: string;
   onWeekChange: (week: string) => void;
   isLoading: boolean;
+  onAdminClick: () => void;
 }
 
-export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading }: DashboardHeaderProps) {
+export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-30 w-full border-b bg-card/80 backdrop-blur-md">
       <div className="container mx-auto px-4 h-16 max-w-7xl flex items-center justify-between">
@@ -44,6 +46,16 @@ export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isL
               </SelectContent>
             </Select>
           )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onAdminClick}
+            className="gap-1.5"
+            title="관리자 모드"
+          >
+            <ShieldCheck size={16} />
+            <span className="hidden sm:inline">관리자 모드</span>
+          </Button>
         </div>
       </div>
     </header>

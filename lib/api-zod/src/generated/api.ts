@@ -121,3 +121,19 @@ export const GetRegionStatsResponseItem = zod.object({
 export const GetRegionStatsResponse = zod.array(GetRegionStatsResponseItem)
 
 
+/**
+ * 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
+ * @summary 관리자 원본데이터 접근
+ */
+
+
+
+export const AdminSheetAccessBody = zod.object({
+  "password": zod.string().min(1)
+})
+
+export const AdminSheetAccessResponse = zod.object({
+  "url": zod.string()
+})
+
+

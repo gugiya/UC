@@ -146,6 +146,50 @@ paths:
                 items:
                   $ref: "#/components/schemas/RegionStat"
 
+  /admin/sheet-access:
+    post:
+      operationId: adminSheetAccess
+      tags: [admin]
+      summary: 관리자 원본데이터 접근
+      description: 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAccessInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccessResult"
+        "400":
+          description: 잘못된 요청
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: 비밀번호 불일치
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: 시도 횟수 초과
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: 서버 오류
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
 components:
   schemas:
     HealthStatus:
@@ -290,3 +334,28 @@ components:
           type: string
         count:
           type: integer
+
+    AdminAccessInput:
+      type: object
+      required:
+        - password
+      properties:
+        password:
+          type: string
+          minLength: 1
+
+    AdminAccessResult:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

@@ -63,6 +63,19 @@ export interface RegionStat {
   count: number;
 }
 
+export interface AdminAccessInput {
+  /** @minLength 1 */
+  password: string;
+}
+
+export interface AdminAccessResult {
+  url: string;
+}
+
+export interface Error {
+  error: string;
+}
+
 export type GetDashboardSummaryParams = {
 /**
  * 기준일 필터 (예: 2026년 06월 2주차)

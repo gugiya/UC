@@ -46,7 +46,8 @@
 ## Google Sheets 연동 정보
 
 - Spreadsheet ID: `1otI3nSrCXhyfvMvI_0PcP42YoWvCleb_D83c0YdrYNM`
-- 사용 시트: `원본데이터` (프로젝트 목록), `거리` (이동지역)
+- 사용 시트: `원본데이터` 단일 시트만 사용 (이동지역도 원본데이터의 AT열(index 45)에서 추출). `거리` 등 다른 시트는 코드에서 읽지 않음
+- 관리자 모드: 헤더의 "관리자 모드" 버튼 → 비밀번호(`ADMIN_PASSWORD` 시크릿) 검증 → 성공 시 원본데이터 구글시트를 새 탭으로 열기. 비밀번호는 서버에서만 검증(POST `/api/admin/sheet-access`), IP별 무차별 대입 방지(15분/5회)
 - Connection ID: `conn_google-sheet_01KVYXKETDZMXAP8N950N19VHT`
 
 ## User preferences

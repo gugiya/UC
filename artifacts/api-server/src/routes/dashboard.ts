@@ -5,6 +5,7 @@ import {
   GetByPersonQueryParams,
   GetProjectsQueryParams,
   GetRegionStatsQueryParams,
+  AdminSheetAccessBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -248,6 +249,53 @@ router.get("/dashboard/region-stats", async (req, res) => {
     req.log.error({ err }, "Failed to fetch region stats");
     res.status(500).json({ error: "Failed to fetch data" });
   }
+});
+
+// 관리자 로그인 무차별 대입 방지: IP별 시도 제한 (15분 윈도우, 5회 초과 시 차단)
+const ADMIN_MAX_ATTEMPTS = 5;
+const ADMIN_WINDOW_MS = 15 * 60 * 1000;
+const adminAttempts = new Map<string, { count: number; firstAt: number }>();
+
+// POST /api/admin/sheet-access
+router.post("/admin/sheet-access", (req, res) => {
+  // app 에서 'trust proxy' 설정으로 req.ip 가 신뢰 가능한 클라이언트 IP 를 반환
+  const ip = req.ip ?? "unknown";
+  const now = Date.now();
+  const entry = adminAttempts.get(ip);
+
+  if (entry && now - entry.firstAt > ADMIN_WINDOW_MS) {
+    adminAttempts.delete(ip);
+  }
+  const current = adminAttempts.get(ip);
+  if (current && current.count >= ADMIN_MAX_ATTEMPTS) {
+    res.status(429).json({ error: "시도 횟수를 초과했습니다. 잠시 후 다시 시도해주세요" });
+    return;
+  }
+
+  const parsed = AdminSheetAccessBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "비밀번호를 입력해주세요" });
+    return;
+  }
+
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected) {
+    req.log.error("ADMIN_PASSWORD is not configured");
+    res.status(500).json({ error: "관리자 비밀번호가 설정되지 않았습니다" });
+    return;
+  }
+
+  if (parsed.data.password !== expected) {
+    const next = current ?? { count: 0, firstAt: now };
+    next.count += 1;
+    adminAttempts.set(ip, next);
+    req.log.warn({ ip, attempts: next.count }, "Admin access failed");
+    res.status(401).json({ error: "비밀번호가 일치하지 않습니다" });
+    return;
+  }
+
+  adminAttempts.delete(ip);
+  res.json({ url: `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit` });
 });
 
 export default router;

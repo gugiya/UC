@@ -6,17 +6,24 @@
  * OpenAPI spec version: 0.1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  AdminAccessInput,
+  AdminAccessResult,
   DashboardSummary,
+  Error,
   GetByPersonParams,
   GetDashboardSummaryParams,
   GetProjectsParams,
@@ -28,7 +35,7 @@ import type {
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
-import type { ErrorType } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -549,4 +556,75 @@ export function useGetRegionStats<TData = Awaited<ReturnType<typeof getRegionSta
 
 
 
+
+export const getAdminSheetAccessUrl = () => {
+
+
+
+
+  return `/api/admin/sheet-access`
+}
+
+/**
+ * 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
+ * @summary 관리자 원본데이터 접근
+ */
+export const adminSheetAccess = async (adminAccessInput: AdminAccessInput, options?: RequestInit): Promise<AdminAccessResult> => {
+
+  return customFetch<AdminAccessResult>(getAdminSheetAccessUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminAccessInput)
+  }
+);}
+
+
+
+
+export const getAdminSheetAccessMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSheetAccess>>, TError,{data: BodyType<AdminAccessInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSheetAccess>>, TError,{data: BodyType<AdminAccessInput>}, TContext> => {
+
+const mutationKey = ['adminSheetAccess'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSheetAccess>>, {data: BodyType<AdminAccessInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adminSheetAccess(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSheetAccessMutationResult = NonNullable<Awaited<ReturnType<typeof adminSheetAccess>>>
+    export type AdminSheetAccessMutationBody = BodyType<AdminAccessInput>
+    export type AdminSheetAccessMutationError = ErrorType<Error>
+
+    /**
+ * @summary 관리자 원본데이터 접근
+ */
+export const useAdminSheetAccess = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSheetAccess>>, TError,{data: BodyType<AdminAccessInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSheetAccess>>,
+        TError,
+        {data: BodyType<AdminAccessInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSheetAccessMutationOptions(options));
+    }
 

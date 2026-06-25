@@ -1,1 +1,2 @@
 - [Google Sheets server-side auth](google-sheets-server.md) — 서버에서 Google Sheets 호출 시 @replit/connectors-sdk 사용 필수
+- [Replit proxy & client IP](replit-proxy-ip.md) — IP 기반 rate limit/로깅은 trust proxy + req.ip 사용, x-forwarded-for 직접 파싱 금지

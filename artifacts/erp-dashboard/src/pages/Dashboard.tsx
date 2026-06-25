@@ -6,10 +6,12 @@ import DashboardHeader from "./components/DashboardHeader";
 import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
 import DashboardCharts from "./components/DashboardCharts";
+import AdminAccessDialog from "./components/AdminAccessDialog";
 
 export default function Dashboard() {
   const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
   const [selectedWeek, setSelectedWeek] = useState<string>("");
+  const [adminOpen, setAdminOpen] = useState(false);
 
   useEffect(() => {
     if (weeks && weeks.length > 0 && !selectedWeek) {
@@ -24,7 +26,9 @@ export default function Dashboard() {
         selectedWeek={selectedWeek}
         onWeekChange={setSelectedWeek}
         isLoading={isWeeksLoading}
+        onAdminClick={() => setAdminOpen(true)}
       />
+      <AdminAccessDialog open={adminOpen} onOpenChange={setAdminOpen} />
       <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
         {selectedWeek && (
           <>

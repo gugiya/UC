@@ -6,6 +6,9 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+// Replit 공유 프록시 뒤에서 동작하므로 신뢰할 프록시 홉 수를 명시 (req.ip 정확도 확보)
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,

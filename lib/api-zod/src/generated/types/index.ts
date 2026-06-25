@@ -6,7 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminAccessInput';
+export * from './adminAccessResult';
 export * from './dashboardSummary';
+export * from './error';
 export * from './getByPersonParams';
 export * from './getDashboardSummaryParams';
 export * from './getProjectsParams';
