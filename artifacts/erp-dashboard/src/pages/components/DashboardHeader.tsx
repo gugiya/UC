@@ -2,7 +2,7 @@ import React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Calendar, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { Calendar, LayoutDashboard, ShieldCheck, RefreshCw } from "lucide-react";
 
 interface DashboardHeaderProps {
   weeks: string[];
@@ -10,9 +10,11 @@ interface DashboardHeaderProps {
   onWeekChange: (week: string) => void;
   isLoading: boolean;
   onAdminClick: () => void;
+  onRefreshClick: () => void;
+  isRefreshing: boolean;
 }
 
-export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick }: DashboardHeaderProps) {
+export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick, onRefreshClick, isRefreshing }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-30 w-full border-b bg-card/80 backdrop-blur-md">
       <div className="container mx-auto px-4 h-16 max-w-7xl flex items-center justify-between">
@@ -46,6 +48,17 @@ export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isL
               </SelectContent>
             </Select>
           )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefreshClick}
+            disabled={isRefreshing}
+            className="gap-1.5"
+            title="원본데이터를 다시 불러옵니다"
+          >
+            <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
+            <span className="hidden sm:inline">새로고침</span>
+          </Button>
           <Button
             variant="outline"
             size="sm"

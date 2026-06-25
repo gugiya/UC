@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetWeeks, useRefreshDashboard } from "@workspace/api-client-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { LayoutGrid, BarChart3, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LayoutGrid, BarChart3 } from "lucide-react";
 import DashboardHeader from "./components/DashboardHeader";
 import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
@@ -45,6 +44,8 @@ export default function Dashboard() {
         onWeekChange={setSelectedWeek}
         isLoading={isWeeksLoading}
         onAdminClick={() => setAdminOpen(true)}
+        onRefreshClick={handleRefresh}
+        isRefreshing={isRefreshing}
       />
       <AdminAccessDialog open={adminOpen} onOpenChange={setAdminOpen} />
       <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
@@ -57,6 +58,7 @@ export default function Dashboard() {
 
             <Tabs defaultValue="cards" className="w-full">
               <div className="flex items-center justify-between gap-4">
+                <SearchBar week={selectedWeek} />
                 <TabsList>
                   <TabsTrigger value="cards" className="gap-1.5">
                     <LayoutGrid size={15} /> 현황
@@ -65,20 +67,6 @@ export default function Dashboard() {
                     <BarChart3 size={15} /> 그래프
                   </TabsTrigger>
                 </TabsList>
-                <div className="flex items-center gap-2">
-                  <SearchBar week={selectedWeek} />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleRefresh}
-                    disabled={isRefreshing}
-                    className="gap-1.5 shrink-0"
-                    title="원본데이터를 다시 불러옵니다"
-                  >
-                    <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
-                    새로고침
-                  </Button>
-                </div>
               </div>
 
               <TabsContent value="cards" className="mt-6">
