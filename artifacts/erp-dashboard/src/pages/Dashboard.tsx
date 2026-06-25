@@ -28,6 +28,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { mutate: refresh, isPending: isRefreshing } = useRefreshDashboard();
 
+  const [activeTab, setActiveTab] = useState<string>("cards");
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
   const [regionFilter, setRegionFilter] = useState<string>(ALL);
 
@@ -82,49 +83,53 @@ export default function Dashboard() {
               <DashboardSummarySection week={selectedWeek} />
             </section>
 
-            <Tabs defaultValue="cards" className="w-full">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               {/* 검색 · 필터 · 내보내기 · 탭 전환 통합 툴바 (한 줄) */}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-full sm:w-56 lg:w-64">
                   <SearchBar week={selectedWeek} />
                 </div>
 
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-status">
-                    <SelectValue placeholder="구축상태" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>전체 상태</SelectItem>
-                    {STATUS_OPTIONS.map((s) => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {activeTab === "cards" && (
+                  <>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-status">
+                        <SelectValue placeholder="구축상태" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>전체 상태</SelectItem>
+                        {STATUS_OPTIONS.map((s) => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
-                <Select value={regionFilter} onValueChange={setRegionFilter}>
-                  <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-region">
-                    <SelectValue placeholder="이동지역" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL}>전체 지역</SelectItem>
-                    {(summary?.regions ?? []).map((r) => (
-                      <SelectItem key={r} value={r}>{r}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <Select value={regionFilter} onValueChange={setRegionFilter}>
+                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-region">
+                        <SelectValue placeholder="이동지역" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>전체 지역</SelectItem>
+                        {(summary?.regions ?? []).map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
-                <ExportButton week={selectedWeek} />
+                    <ExportButton week={selectedWeek} />
 
-                {hasFilter && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetFilters}
-                    className="h-9 gap-1 text-muted-foreground"
-                    data-testid="button-reset-filters"
-                  >
-                    <X size={14} /> 초기화
-                  </Button>
+                    {hasFilter && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetFilters}
+                        className="h-9 gap-1 text-muted-foreground"
+                        data-testid="button-reset-filters"
+                      >
+                        <X size={14} /> 초기화
+                      </Button>
+                    )}
+                  </>
                 )}
 
                 <TabsList className="sm:ml-auto">
