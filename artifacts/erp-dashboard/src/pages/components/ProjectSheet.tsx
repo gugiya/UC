@@ -101,7 +101,7 @@ export default function ProjectSheet({ person, week, statusFilter, regionFilter,
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [allProjects, activeStatus, sortKey, sortDir]);
+  }, [allProjects, activeStatus, activeRegion, sortKey, sortDir]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
