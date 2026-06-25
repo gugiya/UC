@@ -70,7 +70,11 @@ export default function PersonGrid({ week }: PersonGridProps) {
               </div>
 
               {/* Status Counts */}
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-5 gap-2">
+                <div className="flex flex-col items-center p-2 rounded-lg bg-gray-50 dark:bg-gray-950/30 border border-gray-100 dark:border-gray-900/50">
+                  <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">대기</span>
+                  <span className="text-lg font-bold text-foreground">{person.statusCounts["대기"] || 0}</span>
+                </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50">
                   <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 mb-1">진행</span>
                   <span className="text-lg font-bold text-foreground">{person.statusCounts["진행"] || 0}</span>
@@ -79,13 +83,13 @@ export default function PersonGrid({ week }: PersonGridProps) {
                   <span className="text-[11px] font-semibold text-green-600 dark:text-green-400 mb-1">완료</span>
                   <span className="text-lg font-bold text-foreground">{person.statusCounts["완료"] || 0}</span>
                 </div>
-                <div className="flex flex-col items-center p-2 rounded-lg bg-orange-50 dark:bg-orange-950/30 border border-orange-100 dark:border-orange-900/50">
-                  <span className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 mb-1">보류</span>
-                  <span className="text-lg font-bold text-foreground">{person.statusCounts["보류"] || 0}</span>
-                </div>
                 <div className="flex flex-col items-center p-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/50">
                   <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 mb-1">지연</span>
                   <span className="text-lg font-bold text-foreground">{person.statusCounts["지연"] || 0}</span>
+                </div>
+                <div className="flex flex-col items-center p-2 rounded-lg bg-orange-50 dark:bg-orange-950/30 border border-orange-100 dark:border-orange-900/50">
+                  <span className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 mb-1">보류</span>
+                  <span className="text-lg font-bold text-foreground">{person.statusCounts["보류"] || 0}</span>
                 </div>
               </div>
 
