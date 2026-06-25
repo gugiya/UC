@@ -74,7 +74,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
       projectCode: r[2] ?? "",
       customer: r[3] ?? "",
       pm: r[12] ?? "",
-      status: r[68] ?? "",  // BQ열 개인진행
+      status: r[68]?.trim() || "대기",  // BQ열 개인진행 (빈값=대기)
       product: r[7] ?? "",
       module: r[10] ?? "",
       progressStandard: r[24] ?? "",
@@ -111,7 +111,7 @@ router.get("/dashboard/summary", async (req, res) => {
     const filtered = week ? projects.filter((p) => p.week === week) : projects;
     const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort();
 
-    const statusCounts = { 진행: 0, 완료: 0, 보류: 0, 지연: 0 };
+    const statusCounts = { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
     for (const p of filtered) {
       if (p.status in statusCounts) {
         statusCounts[p.status as keyof typeof statusCounts]++;
@@ -140,7 +140,7 @@ router.get("/dashboard/by-person", async (req, res) => {
     const result = persons.map((name) => {
       const myProjects = filtered.filter((p) => p.person === name);
 
-      const statusCounts = { 진행: 0, 완료: 0, 보류: 0, 지연: 0 };
+      const statusCounts = { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
       for (const p of myProjects) {
         if (p.status in statusCounts) {
           statusCounts[p.status as keyof typeof statusCounts]++;
