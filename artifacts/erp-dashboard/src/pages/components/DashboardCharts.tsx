@@ -72,7 +72,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     })).filter((d) => d.count > 0);
   }, [summary]);
 
-  // 구축상태별: 담당자별 상태 누적 막대
+  // 구축상태별: 담당자별 상태 누적 막대 (total = 막대 위 총 건수 표기용)
   const statusByPersonData = useMemo(() => {
     if (!persons) return [];
     return persons.map((p) => ({
@@ -82,6 +82,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       완료: p.statusCounts["완료"] ?? 0,
       지연: p.statusCounts["지연"] ?? 0,
       보류: p.statusCounts["보류"] ?? 0,
+      total: p.total,
     }));
   }, [persons]);
 
@@ -99,12 +100,12 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       .sort((a, b) => b.count - a.count);
   }, [persons]);
 
-  // 담당자별: 담당 건수 + 진행률
+  // 담당자별: 이동지역 건수 + 진행률
   const personData = useMemo(() => {
     if (!persons) return [];
     return persons.map((p) => ({
       name: p.name,
-      total: p.total,
+      regionCount: p.regionCount,
       progressRate: p.progressRate,
     }));
   }, [persons]);
@@ -189,8 +190,12 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
                   <ChartTooltip content={<ChartTooltipContent />} />
                   <ChartLegend content={<ChartLegendContent />} />
-                  {STATUS_KEYS.map((s) => (
-                    <Bar key={s} dataKey={s} stackId="a" fill={STATUS_COLORS[s]} radius={[0, 0, 0, 0]} />
+                  {STATUS_KEYS.map((s, i) => (
+                    <Bar key={s} dataKey={s} stackId="a" fill={STATUS_COLORS[s]} radius={[0, 0, 0, 0]}>
+                      {i === STATUS_KEYS.length - 1 && (
+                        <LabelList dataKey="total" position="top" fontSize={12} fontWeight={700} />
+                      )}
+                    </Bar>
                   ))}
                 </BarChart>
               </ChartContainer>
@@ -242,12 +247,12 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="border-border">
             <CardHeader>
-              <CardTitle className="text-base">담당자별 프로젝트 건수</CardTitle>
-              <CardDescription>담당자별 총 담당 건수</CardDescription>
+              <CardTitle className="text-base">담당자별 이동지역 건수</CardTitle>
+              <CardDescription>담당자별 이동지역 총 건수</CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer
-                config={{ total: { label: "담당 건수", color: "#6366f1" } }}
+                config={{ regionCount: { label: "이동지역 건수", color: "#6366f1" } }}
                 className="max-h-[320px] w-full"
               >
                 <BarChart data={personData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -255,8 +260,8 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                   <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="total" fill="#6366f1" radius={[4, 4, 0, 0]}>
-                    <LabelList dataKey="total" position="top" fontSize={12} fontWeight={600} />
+                  <Bar dataKey="regionCount" fill="#6366f1" radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="regionCount" position="top" fontSize={12} fontWeight={600} />
                   </Bar>
                 </BarChart>
               </ChartContainer>
