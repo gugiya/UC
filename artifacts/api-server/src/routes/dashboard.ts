@@ -54,13 +54,20 @@ interface SheetRow {
   investedHours: number;         // AK열 index 36 투입공수
   // AT열(index 45): "구축지역" — "부산/부산시 해운대구" 형식에서 "/" 앞 내용만 사용
   region: string;
-  // AT열(index 45) 원본값 전체 (예: "경남/사천시") — 프로젝트 상세에서만 사용
+  // AT열(index 45) "/" 뒷부분 상세 지역 (예: "경남 사천시") — 프로젝트 상세에서만 사용
   regionFull: string;
 }
 
 function extractRegion(raw: string): string {
   if (!raw) return "";
   return raw.split("/")[0].trim();
+}
+
+// AT열에서 "/" 뒷부분(시·군 등 상세)만 추출. "/"가 없으면 원본 그대로. (예: "경남/경남 사천시" → "경남 사천시")
+function extractRegionDetail(raw: string): string {
+  if (!raw) return "";
+  const idx = raw.indexOf("/");
+  return (idx === -1 ? raw : raw.slice(idx + 1)).trim();
 }
 
 // "YYYY년 MM월 N주차" 를 연/월/주차 순으로 비교 (문자열 정렬 시 10주차가 2주차보다 앞서는 문제 방지)
@@ -103,7 +110,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
       contractedHours: parseFloat(r[70] ?? "0") || 0,  // BS열 표준공수
       investedHours: parseFloat(r[71] ?? "0") || 0,   // BT열 투입공수
       region: extractRegion(r[45] ?? ""),
-      regionFull: (r[45] ?? "").trim(),
+      regionFull: extractRegionDetail(r[45] ?? ""),
     }));
   });
 }
