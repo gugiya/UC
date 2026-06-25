@@ -7,6 +7,7 @@ import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
 import DashboardCharts from "./components/DashboardCharts";
 import AdminAccessDialog from "./components/AdminAccessDialog";
+import SearchBar from "./components/SearchBar";
 
 export default function Dashboard() {
   const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
@@ -32,6 +33,10 @@ export default function Dashboard() {
       <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
         {selectedWeek && (
           <>
+            <div className="flex justify-start">
+              <SearchBar week={selectedWeek} />
+            </div>
+
             <section aria-labelledby="summary-heading">
               <h2 id="summary-heading" className="sr-only">전체 요약</h2>
               <DashboardSummarySection week={selectedWeek} />
