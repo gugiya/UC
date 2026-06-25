@@ -1,0 +1,283 @@
+import React, { useMemo } from "react";
+import {
+  useGetDashboardSummary,
+  getGetDashboardSummaryQueryKey,
+  useGetByPerson,
+  getGetByPersonQueryKey,
+} from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import {
+  Bar,
+  BarChart,
+  Pie,
+  PieChart,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  LabelList,
+} from "recharts";
+import { Activity, MapPin, Users } from "lucide-react";
+
+interface DashboardChartsProps {
+  week: string;
+}
+
+const STATUS_KEYS = ["대기", "진행", "완료", "지연", "보류"] as const;
+
+const STATUS_COLORS: Record<string, string> = {
+  대기: "#9ca3af",
+  진행: "#3b82f6",
+  완료: "#22c55e",
+  지연: "#ef4444",
+  보류: "#f97316",
+};
+
+const statusChartConfig: ChartConfig = {
+  대기: { label: "대기", color: STATUS_COLORS["대기"] },
+  진행: { label: "진행", color: STATUS_COLORS["진행"] },
+  완료: { label: "완료", color: STATUS_COLORS["완료"] },
+  지연: { label: "지연", color: STATUS_COLORS["지연"] },
+  보류: { label: "보류", color: STATUS_COLORS["보류"] },
+};
+
+export default function DashboardCharts({ week }: DashboardChartsProps) {
+  const { data: summary, isLoading: summaryLoading } = useGetDashboardSummary(
+    { week },
+    { query: { enabled: !!week, queryKey: getGetDashboardSummaryQueryKey({ week }) } }
+  );
+
+  const { data: persons, isLoading: personsLoading } = useGetByPerson(
+    { week },
+    { query: { enabled: !!week, queryKey: getGetByPersonQueryKey({ week }) } }
+  );
+
+  // 구축상태별: 전체 상태 분포 (도넛)
+  const statusPieData = useMemo(() => {
+    if (!summary) return [];
+    return STATUS_KEYS.map((s) => ({
+      status: s,
+      count: summary.statusCounts[s] ?? 0,
+      fill: STATUS_COLORS[s],
+    })).filter((d) => d.count > 0);
+  }, [summary]);
+
+  // 구축상태별: 담당자별 상태 누적 막대
+  const statusByPersonData = useMemo(() => {
+    if (!persons) return [];
+    return persons.map((p) => ({
+      name: p.name,
+      대기: p.statusCounts["대기"] ?? 0,
+      진행: p.statusCounts["진행"] ?? 0,
+      완료: p.statusCounts["완료"] ?? 0,
+      지연: p.statusCounts["지연"] ?? 0,
+      보류: p.statusCounts["보류"] ?? 0,
+    }));
+  }, [persons]);
+
+  // 이동지역별: 전체 지역 분포 (담당자 topRegions 집계)
+  const regionData = useMemo(() => {
+    if (!persons) return [];
+    const map = new Map<string, number>();
+    for (const p of persons) {
+      for (const r of p.topRegions) {
+        map.set(r.region, (map.get(r.region) ?? 0) + r.count);
+      }
+    }
+    return [...map.entries()]
+      .map(([region, count]) => ({ region, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [persons]);
+
+  // 담당자별: 담당 건수 + 진행률
+  const personData = useMemo(() => {
+    if (!persons) return [];
+    return persons.map((p) => ({
+      name: p.name,
+      total: p.total,
+      progressRate: p.progressRate,
+    }));
+  }, [persons]);
+
+  const isLoading = summaryLoading || personsLoading;
+
+  if (isLoading || !summary || !persons) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <Skeleton key={i} className="h-80 rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <Tabs defaultValue="status" className="w-full">
+      <TabsList className="mb-6">
+        <TabsTrigger value="status" className="gap-1.5">
+          <Activity size={15} /> 구축상태별
+        </TabsTrigger>
+        <TabsTrigger value="region" className="gap-1.5">
+          <MapPin size={15} /> 이동지역별
+        </TabsTrigger>
+        <TabsTrigger value="person" className="gap-1.5">
+          <Users size={15} /> 담당자별
+        </TabsTrigger>
+      </TabsList>
+
+      {/* 구축상태별 */}
+      <TabsContent value="status" className="mt-0">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-base">전체 구축상태 분포</CardTitle>
+              <CardDescription>총 {summary.totalProjects}건의 상태별 비율</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={statusChartConfig} className="mx-auto aspect-square max-h-[320px]">
+                <PieChart>
+                  <ChartTooltip content={<ChartTooltipContent nameKey="status" />} />
+                  <Pie
+                    data={statusPieData}
+                    dataKey="count"
+                    nameKey="status"
+                    innerRadius={70}
+                    outerRadius={110}
+                    strokeWidth={2}
+                    paddingAngle={2}
+                  >
+                    {statusPieData.map((entry) => (
+                      <Cell key={entry.status} fill={entry.fill} />
+                    ))}
+                    <LabelList dataKey="count" className="fill-white" fontSize={13} fontWeight={600} />
+                  </Pie>
+                  <ChartLegend content={<ChartLegendContent nameKey="status" />} />
+                </PieChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-base">담당자별 구축상태</CardTitle>
+              <CardDescription>담당자별 상태 누적 건수</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={statusChartConfig} className="max-h-[320px] w-full">
+                <BarChart data={statusByPersonData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {STATUS_KEYS.map((s) => (
+                    <Bar key={s} dataKey={s} stackId="a" fill={STATUS_COLORS[s]} radius={[0, 0, 0, 0]} />
+                  ))}
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        </div>
+      </TabsContent>
+
+      {/* 이동지역별 */}
+      <TabsContent value="region" className="mt-0">
+        <Card className="border-border">
+          <CardHeader>
+            <CardTitle className="text-base">이동지역별 프로젝트 건수</CardTitle>
+            <CardDescription>전체 담당자 기준 지역별 합계</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{ count: { label: "건수", color: "#3b82f6" } }}
+              className="w-full"
+              style={{ height: Math.max(regionData.length * 38, 200) }}
+            >
+              <BarChart
+                data={regionData}
+                layout="vertical"
+                margin={{ top: 4, right: 32, left: 8, bottom: 4 }}
+              >
+                <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+                <XAxis type="number" tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                <YAxis
+                  type="category"
+                  dataKey="region"
+                  tickLine={false}
+                  axisLine={false}
+                  width={56}
+                  fontSize={12}
+                />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]}>
+                  <LabelList dataKey="count" position="right" fontSize={12} fontWeight={600} />
+                </Bar>
+              </BarChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* 담당자별 */}
+      <TabsContent value="person" className="mt-0">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-base">담당자별 프로젝트 건수</CardTitle>
+              <CardDescription>담당자별 총 담당 건수</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer
+                config={{ total: { label: "담당 건수", color: "#6366f1" } }}
+                className="max-h-[320px] w-full"
+              >
+                <BarChart data={personData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="total" fill="#6366f1" radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="total" position="top" fontSize={12} fontWeight={600} />
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-base">담당자별 진행률</CardTitle>
+              <CardDescription>표준공수 대비 진행률 (%)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer
+                config={{ progressRate: { label: "진행률", color: "#22c55e" } }}
+                className="max-h-[320px] w-full"
+              >
+                <BarChart data={personData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} domain={[0, 100]} unit="%" />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="progressRate" fill="#22c55e" radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="progressRate" position="top" fontSize={12} fontWeight={600} formatter={(v: number) => `${v}%`} />
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        </div>
+      </TabsContent>
+    </Tabs>
+  );
+}

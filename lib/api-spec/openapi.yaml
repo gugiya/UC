@@ -178,11 +178,14 @@ components:
     StatusCounts:
       type: object
       required:
+        - 대기
         - 진행
         - 완료
         - 보류
         - 지연
       properties:
+        대기:
+          type: integer
         진행:
           type: integer
         완료:

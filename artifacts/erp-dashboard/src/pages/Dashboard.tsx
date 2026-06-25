@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useGetWeeks } from "@workspace/api-client-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { LayoutGrid, BarChart3 } from "lucide-react";
 import DashboardHeader from "./components/DashboardHeader";
 import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
+import DashboardCharts from "./components/DashboardCharts";
 
 export default function Dashboard() {
   const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
@@ -29,15 +32,32 @@ export default function Dashboard() {
               <h2 id="summary-heading" className="sr-only">전체 요약</h2>
               <DashboardSummarySection week={selectedWeek} />
             </section>
-            
-            <section aria-labelledby="person-heading">
-              <div className="flex items-center justify-between mb-4">
-                <h2 id="person-heading" className="text-xl font-semibold text-foreground tracking-tight">
-                  담당자별 현황
-                </h2>
-              </div>
-              <PersonGrid week={selectedWeek} />
-            </section>
+
+            <Tabs defaultValue="cards" className="w-full">
+              <TabsList>
+                <TabsTrigger value="cards" className="gap-1.5">
+                  <LayoutGrid size={15} /> 현황
+                </TabsTrigger>
+                <TabsTrigger value="charts" className="gap-1.5">
+                  <BarChart3 size={15} /> 그래프
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="cards" className="mt-6">
+                <section aria-labelledby="person-heading">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 id="person-heading" className="text-xl font-semibold text-foreground tracking-tight">
+                      담당자별 현황
+                    </h2>
+                  </div>
+                  <PersonGrid week={selectedWeek} />
+                </section>
+              </TabsContent>
+
+              <TabsContent value="charts" className="mt-6">
+                <DashboardCharts week={selectedWeek} />
+              </TabsContent>
+            </Tabs>
           </>
         )}
       </main>

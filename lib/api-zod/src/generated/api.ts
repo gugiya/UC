@@ -28,6 +28,7 @@ export const GetDashboardSummaryQueryParams = zod.object({
 export const GetDashboardSummaryResponse = zod.object({
   "totalProjects": zod.number(),
   "statusCounts": zod.object({
+  "대기": zod.number(),
   "진행": zod.number(),
   "완료": zod.number(),
   "보류": zod.number(),
@@ -50,6 +51,7 @@ export const GetByPersonResponseItem = zod.object({
   "name": zod.string(),
   "total": zod.number(),
   "statusCounts": zod.object({
+  "대기": zod.number(),
   "진행": zod.number(),
   "완료": zod.number(),
   "보류": zod.number(),

@@ -7,6 +7,7 @@
  */
 
 export interface StatusCounts {
+  대기: number;
   진행: number;
   완료: number;
   보류: number;
