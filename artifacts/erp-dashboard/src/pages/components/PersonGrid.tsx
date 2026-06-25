@@ -2,24 +2,23 @@ import React, { useState } from "react";
 import {
   useGetByPerson,
   getGetByPersonQueryKey,
-  useGetDashboardSummary,
-  getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin, User, ChevronRight, X } from "lucide-react";
 import ProjectSheet from "./ProjectSheet";
 
 interface PersonGridProps {
   week: string;
+  status?: string;
+  product?: string;
+  region?: string;
+  hasFilter?: boolean;
+  onResetFilters?: () => void;
 }
-
-const ALL = "__all__";
-const STATUS_OPTIONS = ["대기", "진행", "완료", "지연", "보류"] as const;
 
 const STATUS_STYLES: Record<string, string> = {
   대기: "bg-gray-50 dark:bg-gray-950/30 border-gray-100 dark:border-gray-900/50 hover:bg-gray-100 dark:hover:bg-gray-900/50 text-gray-600 dark:text-gray-400",
@@ -31,33 +30,17 @@ const STATUS_STYLES: Record<string, string> = {
 
 const STATUS_ORDER = ["대기", "진행", "완료", "지연", "보류"] as const;
 
-export default function PersonGrid({ week }: PersonGridProps) {
-  const [statusFilter, setStatusFilter] = useState<string>(ALL);
-  const [productFilter, setProductFilter] = useState<string>(ALL);
-  const [regionFilter, setRegionFilter] = useState<string>(ALL);
-
+export default function PersonGrid({ week, status, product, region, hasFilter = false, onResetFilters }: PersonGridProps) {
   const params = {
     week,
-    ...(statusFilter !== ALL ? { status: statusFilter } : {}),
-    ...(productFilter !== ALL ? { product: productFilter } : {}),
-    ...(regionFilter !== ALL ? { region: regionFilter } : {}),
+    ...(status ? { status } : {}),
+    ...(product ? { product } : {}),
+    ...(region ? { region } : {}),
   };
 
   const { data: persons, isLoading } = useGetByPerson(params, {
     query: { enabled: !!week, queryKey: getGetByPersonQueryKey(params) },
   });
-
-  const { data: summary } = useGetDashboardSummary(
-    { week },
-    { query: { enabled: !!week, queryKey: getGetDashboardSummaryQueryKey({ week }) } }
-  );
-
-  const hasFilter = statusFilter !== ALL || productFilter !== ALL || regionFilter !== ALL;
-  const resetFilters = () => {
-    setStatusFilter(ALL);
-    setProductFilter(ALL);
-    setRegionFilter(ALL);
-  };
 
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
@@ -89,79 +72,23 @@ export default function PersonGrid({ week }: PersonGridProps) {
     setSelectedRegion(null);
   };
 
-  const filterBar = (
-    <div className="flex flex-wrap items-center gap-2 mb-5">
-      <Select value={statusFilter} onValueChange={setStatusFilter}>
-        <SelectTrigger className="w-[130px] h-9 bg-background" data-testid="select-filter-status">
-          <SelectValue placeholder="구축상태" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>전체 상태</SelectItem>
-          {STATUS_OPTIONS.map((s) => (
-            <SelectItem key={s} value={s}>{s}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={productFilter} onValueChange={setProductFilter}>
-        <SelectTrigger className="w-[160px] h-9 bg-background" data-testid="select-filter-product">
-          <SelectValue placeholder="제품" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>전체 제품</SelectItem>
-          {(summary?.products ?? []).map((p) => (
-            <SelectItem key={p} value={p}>{p}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={regionFilter} onValueChange={setRegionFilter}>
-        <SelectTrigger className="w-[130px] h-9 bg-background" data-testid="select-filter-region">
-          <SelectValue placeholder="이동지역" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>전체 지역</SelectItem>
-          {(summary?.regions ?? []).map((r) => (
-            <SelectItem key={r} value={r}>{r}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      {hasFilter && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={resetFilters}
-          className="h-9 gap-1 text-muted-foreground"
-          data-testid="button-reset-filters"
-        >
-          <X size={14} /> 초기화
-        </Button>
-      )}
-    </div>
-  );
-
   if (isLoading || !persons) {
     return (
-      <>
-        {filterBar}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-64 rounded-xl" />
-          ))}
-        </div>
-      </>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-64 rounded-xl" />
+        ))}
+      </div>
     );
   }
 
   return (
     <>
-      {filterBar}
       {persons.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground border border-dashed border-border rounded-xl">
           <p className="text-sm">선택한 필터에 해당하는 담당자가 없습니다.</p>
-          {hasFilter && (
-            <Button variant="outline" size="sm" onClick={resetFilters} className="mt-3 gap-1">
+          {hasFilter && onResetFilters && (
+            <Button variant="outline" size="sm" onClick={onResetFilters} className="mt-3 gap-1">
               <X size={14} /> 필터 초기화
             </Button>
           )}
