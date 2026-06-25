@@ -7,7 +7,9 @@ import {
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { LayoutGrid, BarChart3 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { LayoutGrid, BarChart3, X } from "lucide-react";
 import DashboardHeader from "./components/DashboardHeader";
 import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
@@ -16,6 +18,9 @@ import AdminAccessDialog from "./components/AdminAccessDialog";
 import SearchBar from "./components/SearchBar";
 import ExportButton from "./components/ExportButton";
 
+const ALL = "__all__";
+const STATUS_OPTIONS = ["대기", "진행", "완료", "지연", "보류"] as const;
+
 export default function Dashboard() {
   const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
   const [selectedWeek, setSelectedWeek] = useState<string>("");
@@ -23,10 +28,21 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { mutate: refresh, isPending: isRefreshing } = useRefreshDashboard();
 
+  const [statusFilter, setStatusFilter] = useState<string>(ALL);
+  const [productFilter, setProductFilter] = useState<string>(ALL);
+  const [regionFilter, setRegionFilter] = useState<string>(ALL);
+
   const { data: summary } = useGetDashboardSummary(
     { week: selectedWeek },
     { query: { enabled: !!selectedWeek, queryKey: getGetDashboardSummaryQueryKey({ week: selectedWeek }) } }
   );
+
+  const hasFilter = statusFilter !== ALL || productFilter !== ALL || regionFilter !== ALL;
+  const resetFilters = () => {
+    setStatusFilter(ALL);
+    setProductFilter(ALL);
+    setRegionFilter(ALL);
+  };
 
   const handleRefresh = () => {
     refresh(undefined, {
@@ -69,8 +85,7 @@ export default function Dashboard() {
             </section>
 
             <Tabs defaultValue="cards" className="w-full">
-              <div className="flex items-center justify-between gap-4">
-                <SearchBar week={selectedWeek} />
+              <div className="flex items-center justify-end">
                 <TabsList>
                   <TabsTrigger value="cards" className="gap-1.5">
                     <LayoutGrid size={15} /> 현황
@@ -83,13 +98,75 @@ export default function Dashboard() {
 
               <TabsContent value="cards" className="mt-6">
                 <section aria-labelledby="person-heading">
-                  <div className="flex items-center justify-between mb-4">
-                    <h2 id="person-heading" className="text-xl font-semibold text-foreground tracking-tight">
-                      담당자별 현황
-                    </h2>
-                    <ExportButton week={selectedWeek} />
+                  <h2 id="person-heading" className="sr-only">담당자별 현황</h2>
+
+                  {/* 검색 · 필터 · 내보내기 통합 툴바 */}
+                  <div className="flex flex-wrap items-center gap-2 mb-5">
+                    <div className="w-full sm:w-64 lg:w-72">
+                      <SearchBar week={selectedWeek} />
+                    </div>
+
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-status">
+                        <SelectValue placeholder="구축상태" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>전체 상태</SelectItem>
+                        {STATUS_OPTIONS.map((s) => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Select value={productFilter} onValueChange={setProductFilter}>
+                      <SelectTrigger className="w-[150px] h-9 bg-background" data-testid="select-filter-product">
+                        <SelectValue placeholder="제품" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>전체 제품</SelectItem>
+                        {(summary?.products ?? []).map((p) => (
+                          <SelectItem key={p} value={p}>{p}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Select value={regionFilter} onValueChange={setRegionFilter}>
+                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-region">
+                        <SelectValue placeholder="이동지역" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>전체 지역</SelectItem>
+                        {(summary?.regions ?? []).map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    {hasFilter && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetFilters}
+                        className="h-9 gap-1 text-muted-foreground"
+                        data-testid="button-reset-filters"
+                      >
+                        <X size={14} /> 초기화
+                      </Button>
+                    )}
+
+                    <div className="sm:ml-auto">
+                      <ExportButton week={selectedWeek} />
+                    </div>
                   </div>
-                  <PersonGrid week={selectedWeek} />
+
+                  <PersonGrid
+                    week={selectedWeek}
+                    status={statusFilter !== ALL ? statusFilter : undefined}
+                    product={productFilter !== ALL ? productFilter : undefined}
+                    region={regionFilter !== ALL ? regionFilter : undefined}
+                    hasFilter={hasFilter}
+                    onResetFilters={resetFilters}
+                  />
                 </section>
               </TabsContent>
 
