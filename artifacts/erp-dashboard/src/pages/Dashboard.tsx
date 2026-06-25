@@ -29,7 +29,6 @@ export default function Dashboard() {
   const { mutate: refresh, isPending: isRefreshing } = useRefreshDashboard();
 
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
-  const [productFilter, setProductFilter] = useState<string>(ALL);
   const [regionFilter, setRegionFilter] = useState<string>(ALL);
 
   const { data: summary } = useGetDashboardSummary(
@@ -37,10 +36,9 @@ export default function Dashboard() {
     { query: { enabled: !!selectedWeek, queryKey: getGetDashboardSummaryQueryKey({ week: selectedWeek }) } }
   );
 
-  const hasFilter = statusFilter !== ALL || productFilter !== ALL || regionFilter !== ALL;
+  const hasFilter = statusFilter !== ALL || regionFilter !== ALL;
   const resetFilters = () => {
     setStatusFilter(ALL);
-    setProductFilter(ALL);
     setRegionFilter(ALL);
   };
 
@@ -85,8 +83,51 @@ export default function Dashboard() {
             </section>
 
             <Tabs defaultValue="cards" className="w-full">
-              <div className="flex items-center justify-end">
-                <TabsList>
+              {/* 검색 · 필터 · 내보내기 · 탭 전환 통합 툴바 (한 줄) */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-56 lg:w-64">
+                  <SearchBar week={selectedWeek} />
+                </div>
+
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-status">
+                    <SelectValue placeholder="구축상태" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>전체 상태</SelectItem>
+                    {STATUS_OPTIONS.map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select value={regionFilter} onValueChange={setRegionFilter}>
+                  <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-region">
+                    <SelectValue placeholder="이동지역" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>전체 지역</SelectItem>
+                    {(summary?.regions ?? []).map((r) => (
+                      <SelectItem key={r} value={r}>{r}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <ExportButton week={selectedWeek} />
+
+                {hasFilter && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="h-9 gap-1 text-muted-foreground"
+                    data-testid="button-reset-filters"
+                  >
+                    <X size={14} /> 초기화
+                  </Button>
+                )}
+
+                <TabsList className="sm:ml-auto">
                   <TabsTrigger value="cards" className="gap-1.5">
                     <LayoutGrid size={15} /> 현황
                   </TabsTrigger>
@@ -99,70 +140,9 @@ export default function Dashboard() {
               <TabsContent value="cards" className="mt-6">
                 <section aria-labelledby="person-heading">
                   <h2 id="person-heading" className="sr-only">담당자별 현황</h2>
-
-                  {/* 검색 · 필터 · 내보내기 통합 툴바 */}
-                  <div className="flex flex-wrap items-center gap-2 mb-5">
-                    <div className="w-full sm:w-64 lg:w-72">
-                      <SearchBar week={selectedWeek} />
-                    </div>
-
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-status">
-                        <SelectValue placeholder="구축상태" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL}>전체 상태</SelectItem>
-                        {STATUS_OPTIONS.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Select value={productFilter} onValueChange={setProductFilter}>
-                      <SelectTrigger className="w-[150px] h-9 bg-background" data-testid="select-filter-product">
-                        <SelectValue placeholder="제품" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL}>전체 제품</SelectItem>
-                        {(summary?.products ?? []).map((p) => (
-                          <SelectItem key={p} value={p}>{p}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Select value={regionFilter} onValueChange={setRegionFilter}>
-                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-region">
-                        <SelectValue placeholder="이동지역" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={ALL}>전체 지역</SelectItem>
-                        {(summary?.regions ?? []).map((r) => (
-                          <SelectItem key={r} value={r}>{r}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    {hasFilter && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={resetFilters}
-                        className="h-9 gap-1 text-muted-foreground"
-                        data-testid="button-reset-filters"
-                      >
-                        <X size={14} /> 초기화
-                      </Button>
-                    )}
-
-                    <div className="sm:ml-auto">
-                      <ExportButton week={selectedWeek} />
-                    </div>
-                  </div>
-
                   <PersonGrid
                     week={selectedWeek}
                     status={statusFilter !== ALL ? statusFilter : undefined}
-                    product={productFilter !== ALL ? productFilter : undefined}
                     region={regionFilter !== ALL ? regionFilter : undefined}
                     hasFilter={hasFilter}
                     onResetFilters={resetFilters}
