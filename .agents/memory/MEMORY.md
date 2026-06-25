@@ -1,0 +1,1 @@
+- [Google Sheets server-side auth](google-sheets-server.md) — 서버에서 Google Sheets 호출 시 @replit/connectors-sdk 사용 필수

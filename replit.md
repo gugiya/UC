@@ -1,36 +1,53 @@
-# [Project name]
+# UC2Cell 구축현황 대시보드
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+더존비즈온 ERP컨설팅팀의 주간 구축현황을 담당자별로 한눈에 관리하는 대시보드입니다.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run dev` — API 서버 실행 (port 8080)
+- `pnpm --filter @workspace/erp-dashboard run dev` — 프론트엔드 실행
+- `pnpm run typecheck` — 전체 타입체크
+- `pnpm run build` — 전체 빌드
+- `pnpm --filter @workspace/api-spec run codegen` — OpenAPI 스펙에서 훅/스키마 재생성
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite + TailwindCSS + shadcn/ui + Recharts
 - API: Express 5
-- DB: PostgreSQL + Drizzle ORM
+- DB: 없음 (Google Sheets를 직접 데이터 소스로 사용)
+- 인증: `@replit/connectors-sdk` → Google Sheets OAuth 프록시
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — API 계약 (source of truth)
+- `artifacts/api-server/src/routes/dashboard.ts` — 대시보드 API 라우트 (Google Sheets 연동)
+- `artifacts/erp-dashboard/src/` — 프론트엔드 (React)
+- `lib/api-client-react/src/generated/` — 생성된 React Query 훅
+- `lib/api-zod/src/generated/` — 생성된 Zod 스키마
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **DB 없음**: 구글 시트 자체가 원본 데이터이므로 별도 DB 없이 Google Sheets API를 직접 호출
+- **5분 인메모리 캐시**: 매 요청마다 Sheets API를 호출하지 않도록 서버에서 캐싱
+- **`@replit/connectors-sdk`**: Google OAuth 토큰 갱신을 SDK에서 자동 처리
+- **Contract-first**: OpenAPI 스펙 → Orval codegen → 프론트엔드 훅 순서로 개발
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- 주차 선택 (동적으로 시트에서 가져옴)
+- 전체 요약: 총 프로젝트 수, 진행/완료/보류/지연 건수
+- 담당자별 카드: 진행률 바, 상태별 건수, 이동지역 현황
+- 카드 클릭 시 해당 담당자의 프로젝트 상세 목록 슬라이드-오버
+
+## Google Sheets 연동 정보
+
+- Spreadsheet ID: `1otI3nSrCXhyfvMvI_0PcP42YoWvCleb_D83c0YdrYNM`
+- 사용 시트: `원본데이터` (프로젝트 목록), `거리` (이동지역)
+- Connection ID: `conn_google-sheet_01KVYXKETDZMXAP8N950N19VHT`
 
 ## User preferences
 
@@ -38,7 +55,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Google Sheets 캐시 TTL: 5분. 즉시 반영이 필요하면 API 서버 재시작
+- `@import url(...)` 는 CSS 파일 맨 위에 위치해야 함 (PostCSS 규칙)
+- API 서버에 `@replit/connectors-sdk` 의존성이 필요함 (Replit 환경에서만 동작)
 
 ## Pointers
 

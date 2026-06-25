@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ERP 구축현황 대시보드 API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard data from Google Sheets
 paths:
   /healthz:
     get:
@@ -24,6 +26,126 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: 전체 요약 통계
+      description: 주차별 전체 프로젝트 수, 상태별 집계, 담당자 수 반환
+      parameters:
+        - name: week
+          in: query
+          required: false
+          schema:
+            type: string
+          description: "기준일 필터 (예: 2026년 06월 2주차)"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/by-person:
+    get:
+      operationId: getByPerson
+      tags: [dashboard]
+      summary: 담당자별 현황
+      description: 각 담당자의 상태별 프로젝트 수, 진행률, 이동지역 정보 반환
+      parameters:
+        - name: week
+          in: query
+          required: false
+          schema:
+            type: string
+          description: "기준일 필터 (예: 2026년 06월 2주차)"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PersonStat"
+
+  /dashboard/projects:
+    get:
+      operationId: getProjects
+      tags: [dashboard]
+      summary: 프로젝트 목록
+      description: 필터 조건에 맞는 프로젝트 목록 반환
+      parameters:
+        - name: week
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: person
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+
+  /dashboard/weeks:
+    get:
+      operationId: getWeeks
+      tags: [dashboard]
+      summary: 사용 가능한 주차 목록
+      description: 구글 시트에 존재하는 기준일(주차) 목록 반환
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /dashboard/region-stats:
+    get:
+      operationId: getRegionStats
+      tags: [dashboard]
+      summary: 이동지역 통계
+      description: 담당자별 방문지역 빈도 집계
+      parameters:
+        - name: week
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: person
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegionStat"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +156,130 @@ components:
       required:
         - status
 
+    DashboardSummary:
+      type: object
+      required:
+        - totalProjects
+        - statusCounts
+        - totalPersons
+        - weeks
+      properties:
+        totalProjects:
+          type: integer
+        statusCounts:
+          $ref: "#/components/schemas/StatusCounts"
+        totalPersons:
+          type: integer
+        weeks:
+          type: array
+          items:
+            type: string
+
+    StatusCounts:
+      type: object
+      required:
+        - 진행
+        - 완료
+        - 보류
+        - 지연
+      properties:
+        진행:
+          type: integer
+        완료:
+          type: integer
+        보류:
+          type: integer
+        지연:
+          type: integer
+
+    PersonStat:
+      type: object
+      required:
+        - name
+        - total
+        - statusCounts
+        - progressRate
+        - regionCount
+        - topRegions
+      properties:
+        name:
+          type: string
+        total:
+          type: integer
+        statusCounts:
+          $ref: "#/components/schemas/StatusCounts"
+        progressRate:
+          type: number
+          description: 완료 비율 (0-100)
+        regionCount:
+          type: integer
+          description: 이동 지역 방문 총 건수
+        topRegions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegionCount"
+
+    RegionCount:
+      type: object
+      required:
+        - region
+        - count
+      properties:
+        region:
+          type: string
+        count:
+          type: integer
+
+    Project:
+      type: object
+      required:
+        - week
+        - person
+        - projectCode
+        - customer
+        - pm
+        - status
+        - product
+        - module
+        - progressStandard
+        - contractAmount
+        - orderDate
+      properties:
+        week:
+          type: string
+        person:
+          type: string
+        projectCode:
+          type: string
+        customer:
+          type: string
+        pm:
+          type: string
+        status:
+          type: string
+        product:
+          type: string
+        module:
+          type: string
+        progressStandard:
+          type: string
+        contractAmount:
+          type: string
+        orderDate:
+          type: string
+        constructionType:
+          type: string
+
+    RegionStat:
+      type: object
+      required:
+        - person
+        - region
+        - count
+      properties:
+        person:
+          type: string
+        region:
+          type: string
+        count:
+          type: integer
