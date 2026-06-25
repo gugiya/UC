@@ -294,10 +294,10 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   <ChartTooltip
                     content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null;
-                      // 0건 지역은 숨겨 가독성 유지
-                      const items = payload.filter(
-                        (p) => typeof p.value === "number" && p.value > 0
-                      );
+                      // 0건 지역은 숨기고, 건수 많은 지역순으로 정렬
+                      const items = payload
+                        .filter((p) => typeof p.value === "number" && p.value > 0)
+                        .sort((a, b) => (b.value as number) - (a.value as number));
                       if (!items.length) return null;
                       return (
                         <div className="grid min-w-[8rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
