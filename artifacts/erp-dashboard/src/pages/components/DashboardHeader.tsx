@@ -2,6 +2,7 @@ import React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Calendar, LayoutDashboard, ShieldCheck, RefreshCw } from "lucide-react";
 
 interface DashboardHeaderProps {
@@ -48,17 +49,23 @@ export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isL
               </SelectContent>
             </Select>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onRefreshClick}
-            disabled={isRefreshing}
-            className="gap-1.5"
-            title="원본데이터를 다시 불러옵니다"
-          >
-            <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
-            <span className="hidden sm:inline">새로고침</span>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onRefreshClick}
+                disabled={isRefreshing}
+                className="gap-1.5"
+              >
+                <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
+                <span className="hidden sm:inline">새로고침</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>원본데이터를 새로고침하겠습니다</p>
+            </TooltipContent>
+          </Tooltip>
           <Button
             variant="outline"
             size="sm"
