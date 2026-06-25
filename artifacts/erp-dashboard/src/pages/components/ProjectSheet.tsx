@@ -11,6 +11,7 @@ interface ProjectSheetProps {
   week: string;
   statusFilter?: string | null;
   regionFilter?: string | null;
+  projectCodeFilter?: string | null;
   onClose: () => void;
 }
 
@@ -57,19 +58,21 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 
 const STATUS_RANK: Record<string, number> = { 대기: 0, 진행: 1, 완료: 2, 지연: 3, 보류: 4 };
 
-export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, onClose }: ProjectSheetProps) {
+export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, projectCodeFilter, onClose }: ProjectSheetProps) {
   const isOpen = open;
 
   const [activeStatus, setActiveStatus] = useState<string>("전체");
   const [activeRegion, setActiveRegion] = useState<string | null>(null);
+  const [activeProjectCode, setActiveProjectCode] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("status");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
-  // 외부에서 statusFilter / regionFilter 변경 시 패널 내부 필터 동기화
+  // 외부에서 statusFilter / regionFilter / projectCodeFilter 변경 시 패널 내부 필터 동기화
   useEffect(() => {
     setActiveStatus(statusFilter ?? "전체");
     setActiveRegion(regionFilter ?? null);
-  }, [statusFilter, regionFilter, person]);
+    setActiveProjectCode(projectCodeFilter ?? null);
+  }, [statusFilter, regionFilter, projectCodeFilter, person]);
 
   // 전체 목록을 한 번에 가져오고 클라이언트에서 필터/정렬
   const queryParams = { person: person || "", week };
@@ -86,6 +89,10 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
 
     if (activeRegion) {
       list = list.filter((p) => p.region === activeRegion);
+    }
+
+    if (activeProjectCode) {
+      list = list.filter((p) => p.projectCode === activeProjectCode);
     }
 
     list.sort((a, b) => {
@@ -138,7 +145,7 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
             </SheetTitle>
             <SheetDescription>
               {week} · {displayed.length}건
-              {(activeStatus !== "전체" || activeRegion) && (
+              {(activeStatus !== "전체" || activeRegion || activeProjectCode) && (
                 <span className="text-muted-foreground/70"> / 전체 {allProjects?.length ?? 0}건</span>
               )}
             </SheetDescription>
@@ -175,6 +182,21 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
               >
                 {activeRegion} <span className="ml-0.5 opacity-70">✕</span>
               </button>
+            </div>
+          )}
+
+          {/* 활성 프로젝트 필터 (검색 결과 클릭) */}
+          {activeProjectCode && (
+            <div className="flex items-center gap-2">
+              <FileText size={13} className="text-muted-foreground shrink-0" />
+              <span className="text-xs text-muted-foreground">선택한 프로젝트:</span>
+              <button
+                onClick={() => setActiveProjectCode(null)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/80 transition-colors font-mono"
+              >
+                {activeProjectCode} <span className="ml-0.5 opacity-70">✕</span>
+              </button>
+              <span className="text-[11px] text-muted-foreground">✕ 누르면 담당자 전체 보기</span>
             </div>
           )}
 

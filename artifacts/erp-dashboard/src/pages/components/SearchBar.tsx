@@ -20,6 +20,7 @@ export default function SearchBar({ week }: SearchBarProps) {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [sheetPerson, setSheetPerson] = useState<string | null>(null);
+  const [sheetProjectCode, setSheetProjectCode] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -54,8 +55,9 @@ export default function SearchBar({ week }: SearchBarProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function handleSelect(person: string) {
+  function handleSelect(person: string, projectCode: string) {
     setSheetPerson(person);
+    setSheetProjectCode(projectCode);
     setQuery("");
     setFocused(false);
   }
@@ -95,7 +97,7 @@ export default function SearchBar({ week }: SearchBarProps) {
                     <button
                       className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/60 transition-colors text-left"
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleSelect(p.person)}
+                      onClick={() => handleSelect(p.person, p.projectCode)}
                     >
                       <Badge
                         variant="outline"
@@ -128,7 +130,11 @@ export default function SearchBar({ week }: SearchBarProps) {
         open={!!sheetPerson}
         person={sheetPerson}
         week={week}
-        onClose={() => setSheetPerson(null)}
+        projectCodeFilter={sheetProjectCode}
+        onClose={() => {
+          setSheetPerson(null);
+          setSheetProjectCode(null);
+        }}
       />
     </>
   );
