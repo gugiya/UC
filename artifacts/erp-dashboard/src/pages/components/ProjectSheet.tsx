@@ -240,8 +240,8 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <FileText size={16} />
-                      <span className="truncate" title={project.progressStandard}>
-                        증적기준: <span className="font-medium text-foreground">{project.progressStandard}</span>
+                      <span className="truncate" title={project.constructionType}>
+                        구축구분: <span className="font-medium text-foreground">{project.constructionType || "-"}</span>
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
