@@ -33,24 +33,23 @@ export default function Dashboard() {
       <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
         {selectedWeek && (
           <>
-            <div className="flex justify-start">
-              <SearchBar week={selectedWeek} />
-            </div>
-
             <section aria-labelledby="summary-heading">
               <h2 id="summary-heading" className="sr-only">전체 요약</h2>
               <DashboardSummarySection week={selectedWeek} />
             </section>
 
             <Tabs defaultValue="cards" className="w-full">
-              <TabsList>
-                <TabsTrigger value="cards" className="gap-1.5">
-                  <LayoutGrid size={15} /> 현황
-                </TabsTrigger>
-                <TabsTrigger value="charts" className="gap-1.5">
-                  <BarChart3 size={15} /> 그래프
-                </TabsTrigger>
-              </TabsList>
+              <div className="flex items-center justify-between gap-4">
+                <TabsList>
+                  <TabsTrigger value="cards" className="gap-1.5">
+                    <LayoutGrid size={15} /> 현황
+                  </TabsTrigger>
+                  <TabsTrigger value="charts" className="gap-1.5">
+                    <BarChart3 size={15} /> 그래프
+                  </TabsTrigger>
+                </TabsList>
+                <SearchBar week={selectedWeek} />
+              </div>
 
               <TabsContent value="cards" className="mt-6">
                 <section aria-labelledby="person-heading">
