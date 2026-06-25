@@ -234,8 +234,12 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                       <UserCircle2 size={16} />
                       <span>
                         PM: <span className="font-medium text-foreground">{project.pm}</span>
-                        <span className="mx-1.5 text-border">·</span>
-                        담당자: <span className="font-medium text-foreground">{project.person}</span>
+                        {project.person !== project.pm && (
+                          <>
+                            <span className="mx-1.5 text-border">·</span>
+                            담당자: <span className="font-medium text-foreground">{project.person}</span>
+                          </>
+                        )}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
