@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "DKvWP2QPW3fdslAom_svv"
+uri = "file://artifacts/erp-dashboard/public/favicon.svg"
+type = "image"
+title = "새 파비콘 (UC2Cell 대시보드)"
