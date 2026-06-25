@@ -74,7 +74,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
       projectCode: r[2] ?? "",
       customer: r[3] ?? "",
       pm: r[12] ?? "",
-      status: r[13] ?? "",
+      status: r[68] ?? "",  // BQ열 개인진행
       product: r[7] ?? "",
       module: r[10] ?? "",
       progressStandard: r[24] ?? "",
