@@ -29,21 +29,32 @@ export default function PersonGrid({ week }: PersonGridProps) {
 
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
 
   const openAll = (name: string) => {
     setSelectedPerson(name);
     setSelectedStatus(null);
+    setSelectedRegion(null);
   };
 
   const openByStatus = (name: string, status: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setSelectedPerson(name);
     setSelectedStatus(status);
+    setSelectedRegion(null);
+  };
+
+  const openByRegion = (name: string, region: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedPerson(name);
+    setSelectedStatus(null);
+    setSelectedRegion(region);
   };
 
   const handleClose = () => {
     setSelectedPerson(null);
     setSelectedStatus(null);
+    setSelectedRegion(null);
   };
 
   if (isLoading || !persons) {
@@ -123,7 +134,12 @@ export default function PersonGrid({ week }: PersonGridProps) {
                 <div className="flex flex-wrap gap-2">
                   {person.topRegions.length > 0 ? (
                     person.topRegions.map((r) => (
-                      <Badge key={r.region} variant="secondary" className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium px-2.5 py-0.5">
+                      <Badge
+                        key={r.region}
+                        variant="secondary"
+                        onClick={(e) => openByRegion(person.name, r.region, e)}
+                        className="cursor-pointer bg-slate-100 hover:bg-primary hover:text-primary-foreground dark:bg-slate-800 dark:hover:bg-primary dark:hover:text-primary-foreground text-slate-700 dark:text-slate-300 font-medium px-2.5 py-0.5 transition-colors"
+                      >
                         {r.region} <span className="ml-1 opacity-60">{r.count}</span>
                       </Badge>
                     ))
@@ -142,6 +158,7 @@ export default function PersonGrid({ week }: PersonGridProps) {
         person={selectedPerson}
         week={week}
         statusFilter={selectedStatus}
+        regionFilter={selectedRegion}
         onClose={handleClose}
       />
     </>
