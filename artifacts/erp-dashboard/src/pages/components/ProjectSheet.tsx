@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Building2, UserCircle2, Calendar, FileText, Banknote, MapPin, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 interface ProjectSheetProps {
+  open: boolean;
   person: string | null;
   week: string;
   statusFilter?: string | null;
@@ -56,8 +57,8 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 
 const STATUS_RANK: Record<string, number> = { 대기: 0, 진행: 1, 완료: 2, 지연: 3, 보류: 4 };
 
-export default function ProjectSheet({ person, week, statusFilter, regionFilter, onClose }: ProjectSheetProps) {
-  const isOpen = !!person;
+export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, onClose }: ProjectSheetProps) {
+  const isOpen = open;
 
   const [activeStatus, setActiveStatus] = useState<string>("전체");
   const [activeRegion, setActiveRegion] = useState<string | null>(null);
@@ -133,9 +134,14 @@ export default function ProjectSheet({ person, week, statusFilter, regionFilter,
         <div className="p-6 border-b bg-card sticky top-0 z-10 space-y-4">
           <SheetHeader>
             <SheetTitle className="text-2xl font-bold">
-              {person} 담당 프로젝트
+              {person ? `${person} 담당 프로젝트` : "전체 프로젝트"}
             </SheetTitle>
-            <SheetDescription>{week} · 총 {allProjects?.length ?? 0}건</SheetDescription>
+            <SheetDescription>
+              {week} · {displayed.length}건
+              {(activeStatus !== "전체" || activeRegion) && (
+                <span className="text-muted-foreground/70"> / 전체 {allProjects?.length ?? 0}건</span>
+              )}
+            </SheetDescription>
           </SheetHeader>
 
           {/* 상태 필터 */}

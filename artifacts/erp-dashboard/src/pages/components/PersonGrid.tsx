@@ -155,6 +155,7 @@ export default function PersonGrid({ week }: PersonGridProps) {
       </div>
 
       <ProjectSheet
+        open={!!selectedPerson}
         person={selectedPerson}
         week={week}
         statusFilter={selectedStatus}

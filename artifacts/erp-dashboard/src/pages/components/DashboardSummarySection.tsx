@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { useGetDashboardSummary, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Briefcase, CheckCircle2, Clock, AlertTriangle, AlertCircle, PauseCircle } from "lucide-react";
+import ProjectSheet from "./ProjectSheet";
 
 interface DashboardSummarySectionProps {
   week: string;
@@ -13,6 +14,14 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
     { week },
     { query: { enabled: !!week, queryKey: getGetDashboardSummaryQueryKey({ week }) } }
   );
+
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetStatus, setSheetStatus] = useState<string | null>(null);
+
+  const openSheet = (status: string | null) => {
+    setSheetStatus(status);
+    setSheetOpen(true);
+  };
 
   if (isLoading || !summary) {
     return (
@@ -29,6 +38,7 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
   const statItems = [
     {
       label: "전체 프로젝트",
+      status: null as string | null,
       value: totalProjects,
       icon: Briefcase,
       color: "text-slate-700",
@@ -36,6 +46,7 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
     },
     {
       label: "대기",
+      status: "대기",
       value: statusCounts["대기"] || 0,
       icon: PauseCircle,
       color: "text-gray-600 dark:text-gray-400",
@@ -43,6 +54,7 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
     },
     {
       label: "진행",
+      status: "진행",
       value: statusCounts["진행"] || 0,
       icon: Clock,
       color: "text-blue-600 dark:text-blue-400",
@@ -50,6 +62,7 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
     },
     {
       label: "완료",
+      status: "완료",
       value: statusCounts["완료"] || 0,
       icon: CheckCircle2,
       color: "text-green-600 dark:text-green-400",
@@ -57,6 +70,7 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
     },
     {
       label: "지연",
+      status: "지연",
       value: statusCounts["지연"] || 0,
       icon: AlertCircle,
       color: "text-red-600 dark:text-red-400",
@@ -64,6 +78,7 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
     },
     {
       label: "보류",
+      status: "보류",
       value: statusCounts["보류"] || 0,
       icon: AlertTriangle,
       color: "text-orange-600 dark:text-orange-400",
@@ -72,23 +87,37 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-      {statItems.map((item, i) => (
-        <Card key={i} className="border-border shadow-sm">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">{item.label}</p>
-              <div className="text-3xl font-bold tracking-tight text-foreground">
-                {item.value}
-                <span className="text-sm font-medium text-muted-foreground ml-1">건</span>
+    <>
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+        {statItems.map((item, i) => (
+          <Card
+            key={i}
+            onClick={() => openSheet(item.status)}
+            className="border-border shadow-sm cursor-pointer transition-all hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5"
+          >
+            <CardContent className="p-5 flex items-center justify-between">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">{item.label}</p>
+                <div className="text-3xl font-bold tracking-tight text-foreground">
+                  {item.value}
+                  <span className="text-sm font-medium text-muted-foreground ml-1">건</span>
+                </div>
               </div>
-            </div>
-            <div className={`p-3 rounded-full ${item.bgColor}`}>
-              <item.icon className={`w-6 h-6 ${item.color}`} strokeWidth={2} />
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+              <div className={`p-3 rounded-full ${item.bgColor}`}>
+                <item.icon className={`w-6 h-6 ${item.color}`} strokeWidth={2} />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <ProjectSheet
+        open={sheetOpen}
+        person={null}
+        week={week}
+        statusFilter={sheetStatus}
+        onClose={() => setSheetOpen(false)}
+      />
+    </>
   );
 }
