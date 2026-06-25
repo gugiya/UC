@@ -94,7 +94,7 @@ export default function PersonGrid({ week }: PersonGridProps) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {person.topRegions.length > 0 ? (
-                    person.topRegions.slice(0, 3).map((r) => (
+                    person.topRegions.map((r) => (
                       <Badge key={r.region} variant="secondary" className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium px-2.5 py-0.5">
                         {r.region} <span className="ml-1 opacity-60">{r.count}</span>
                       </Badge>

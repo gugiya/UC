@@ -155,7 +155,6 @@ router.get("/dashboard/by-person", async (req, res) => {
       }
       const topRegions = [...regionMap.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
         .map(([region, count]) => ({ region, count }));
 
       const regionCount = myProjects.filter((p) => p.region).length;
