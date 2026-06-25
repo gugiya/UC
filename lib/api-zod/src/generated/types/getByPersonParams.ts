@@ -11,4 +11,16 @@ export type GetByPersonParams = {
  * 기준일 필터 (예: 2026년 06월 2주차)
  */
 week?: string;
+/**
+ * 구축상태 필터
+ */
+status?: string;
+/**
+ * 제품 필터
+ */
+product?: string;
+/**
+ * 이동지역 필터
+ */
+region?: string;
 };

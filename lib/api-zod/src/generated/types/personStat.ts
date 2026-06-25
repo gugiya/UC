@@ -17,4 +17,8 @@ export interface PersonStat {
   /** 이동 지역 방문 총 건수 */
   regionCount: number;
   topRegions: RegionCount[];
+  /** 표준공수 합계 */
+  totalContractedHours: number;
+  /** 투입공수 합계 */
+  totalInvestedHours: number;
 }

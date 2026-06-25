@@ -13,9 +13,23 @@ interface DashboardHeaderProps {
   onAdminClick: () => void;
   onRefreshClick: () => void;
   isRefreshing: boolean;
+  dataFetchedAt?: string;
 }
 
-export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick, onRefreshClick, isRefreshing }: DashboardHeaderProps) {
+function formatFetchedAt(iso?: string): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString("ko-KR", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick, onRefreshClick, isRefreshing, dataFetchedAt }: DashboardHeaderProps) {
+  const fetchedLabel = formatFetchedAt(dataFetchedAt);
   return (
     <header className="sticky top-0 z-30 w-full border-b bg-card/80 backdrop-blur-md">
       <div className="container mx-auto px-4 h-16 max-w-7xl flex items-center justify-between">
@@ -48,6 +62,11 @@ export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isL
                 ))}
               </SelectContent>
             </Select>
+          )}
+          {fetchedLabel && (
+            <span className="hidden lg:inline text-xs text-muted-foreground whitespace-nowrap mr-1">
+              데이터 기준 {fetchedLabel}
+            </span>
           )}
           <Tooltip>
             <TooltipTrigger asChild>

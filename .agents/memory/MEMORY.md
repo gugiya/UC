@@ -1,3 +1,4 @@
 - [Google Sheets server-side auth](google-sheets-server.md) — 서버에서 Google Sheets 호출 시 @replit/connectors-sdk 사용 필수
+- [Week label sorting](week-label-sorting.md) — "YYYY년 MM월 N주차" 정렬은 파서 비교 필수(문자열 .sort()는 10주차<2주차 버그)
 - [Replit proxy & client IP](replit-proxy-ip.md) — IP 기반 rate limit/로깅은 trust proxy + req.ip 사용, x-forwarded-for 직접 파싱 금지
 - [Recharts stacked-bar total label](recharts-stacked-total-label.md) — show stack total via LabelList on the last Bar; zero top segment is fine

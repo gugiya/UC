@@ -35,7 +35,10 @@ export const GetDashboardSummaryResponse = zod.object({
   "지연": zod.number()
 }),
   "totalPersons": zod.number(),
-  "weeks": zod.array(zod.string())
+  "weeks": zod.array(zod.string()),
+  "products": zod.array(zod.string()).describe('선택 주차의 제품 목록 (필터용)'),
+  "regions": zod.array(zod.string()).describe('선택 주차의 이동지역 목록 (필터용)'),
+  "dataFetchedAt": zod.string().optional().describe('구글시트 데이터를 마지막으로 가져온 시각 (ISO 8601)')
 })
 
 
@@ -44,7 +47,10 @@ export const GetDashboardSummaryResponse = zod.object({
  * @summary 담당자별 현황
  */
 export const GetByPersonQueryParams = zod.object({
-  "week": zod.coerce.string().optional().describe('기준일 필터 (예: 2026년 06월 2주차)')
+  "week": zod.coerce.string().optional().describe('기준일 필터 (예: 2026년 06월 2주차)'),
+  "status": zod.coerce.string().optional().describe('구축상태 필터'),
+  "product": zod.coerce.string().optional().describe('제품 필터'),
+  "region": zod.coerce.string().optional().describe('이동지역 필터')
 })
 
 export const GetByPersonResponseItem = zod.object({
@@ -62,7 +68,9 @@ export const GetByPersonResponseItem = zod.object({
   "topRegions": zod.array(zod.object({
   "region": zod.string(),
   "count": zod.number()
-}))
+})),
+  "totalContractedHours": zod.number().describe('표준공수 합계'),
+  "totalInvestedHours": zod.number().describe('투입공수 합계')
 })
 export const GetByPersonResponse = zod.array(GetByPersonResponseItem)
 
@@ -121,6 +129,24 @@ export const GetRegionStatsResponseItem = zod.object({
   "count": zod.number()
 })
 export const GetRegionStatsResponse = zod.array(GetRegionStatsResponseItem)
+
+
+/**
+ * 주차별 전체/상태별 프로젝트 건수 추이 반환 (주차 오름차순)
+ * @summary 주차별 추이
+ */
+export const GetWeeklyTrendResponseItem = zod.object({
+  "week": zod.string(),
+  "total": zod.number(),
+  "statusCounts": zod.object({
+  "대기": zod.number(),
+  "진행": zod.number(),
+  "완료": zod.number(),
+  "보류": zod.number(),
+  "지연": zod.number()
+})
+})
+export const GetWeeklyTrendResponse = zod.array(GetWeeklyTrendResponseItem)
 
 
 /**

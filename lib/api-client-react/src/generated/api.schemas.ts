@@ -26,6 +26,12 @@ export interface DashboardSummary {
   statusCounts: StatusCounts;
   totalPersons: number;
   weeks: string[];
+  /** 선택 주차의 제품 목록 (필터용) */
+  products: string[];
+  /** 선택 주차의 이동지역 목록 (필터용) */
+  regions: string[];
+  /** 구글시트 데이터를 마지막으로 가져온 시각 (ISO 8601) */
+  dataFetchedAt?: string;
 }
 
 export interface RegionCount {
@@ -42,6 +48,16 @@ export interface PersonStat {
   /** 이동 지역 방문 총 건수 */
   regionCount: number;
   topRegions: RegionCount[];
+  /** 표준공수 합계 */
+  totalContractedHours: number;
+  /** 투입공수 합계 */
+  totalInvestedHours: number;
+}
+
+export interface WeeklyTrendPoint {
+  week: string;
+  total: number;
+  statusCounts: StatusCounts;
 }
 
 export interface Project {
@@ -94,6 +110,18 @@ export type GetByPersonParams = {
  * 기준일 필터 (예: 2026년 06월 2주차)
  */
 week?: string;
+/**
+ * 구축상태 필터
+ */
+status?: string;
+/**
+ * 제품 필터
+ */
+product?: string;
+/**
+ * 이동지역 필터
+ */
+region?: string;
 };
 
 export type GetProjectsParams = {

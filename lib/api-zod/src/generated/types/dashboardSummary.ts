@@ -12,4 +12,10 @@ export interface DashboardSummary {
   statusCounts: StatusCounts;
   totalPersons: number;
   weeks: string[];
+  /** 선택 주차의 제품 목록 (필터용) */
+  products: string[];
+  /** 선택 주차의 이동지역 목록 (필터용) */
+  regions: string[];
+  /** 구글시트 데이터를 마지막으로 가져온 시각 (ISO 8601) */
+  dataFetchedAt?: string;
 }

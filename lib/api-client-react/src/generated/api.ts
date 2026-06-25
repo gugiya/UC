@@ -32,7 +32,8 @@ import type {
   PersonStat,
   Project,
   RefreshResult,
-  RegionStat
+  RegionStat,
+  WeeklyTrendPoint
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -546,6 +547,84 @@ export function useGetRegionStats<TData = Awaited<ReturnType<typeof getRegionSta
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetRegionStatsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetWeeklyTrendUrl = () => {
+
+
+
+
+  return `/api/dashboard/weekly-trend`
+}
+
+/**
+ * 주차별 전체/상태별 프로젝트 건수 추이 반환 (주차 오름차순)
+ * @summary 주차별 추이
+ */
+export const getWeeklyTrend = async ( options?: RequestInit): Promise<WeeklyTrendPoint[]> => {
+
+  return customFetch<WeeklyTrendPoint[]>(getGetWeeklyTrendUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWeeklyTrendQueryKey = () => {
+    return [
+    `/api/dashboard/weekly-trend`
+    ] as const;
+    }
+
+
+export const getGetWeeklyTrendQueryOptions = <TData = Awaited<ReturnType<typeof getWeeklyTrend>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWeeklyTrend>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWeeklyTrendQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWeeklyTrend>>> = ({ signal }) => getWeeklyTrend({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWeeklyTrend>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWeeklyTrendQueryResult = NonNullable<Awaited<ReturnType<typeof getWeeklyTrend>>>
+export type GetWeeklyTrendQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary 주차별 추이
+ */
+
+export function useGetWeeklyTrend<TData = Awaited<ReturnType<typeof getWeeklyTrend>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWeeklyTrend>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWeeklyTrendQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

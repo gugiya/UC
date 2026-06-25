@@ -4,6 +4,8 @@ import {
   getGetDashboardSummaryQueryKey,
   useGetByPerson,
   getGetByPersonQueryKey,
+  useGetWeeklyTrend,
+  getGetWeeklyTrendQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,8 +28,10 @@ import {
   YAxis,
   CartesianGrid,
   LabelList,
+  Line,
+  LineChart,
 } from "recharts";
-import { Activity, MapPin, Users } from "lucide-react";
+import { Activity, MapPin, Users, Gauge, TrendingUp } from "lucide-react";
 
 interface DashboardChartsProps {
   week: string;
@@ -68,6 +72,10 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     { week },
     { query: { enabled: !!week, queryKey: getGetByPersonQueryKey({ week }) } }
   );
+
+  const { data: trend } = useGetWeeklyTrend({
+    query: { queryKey: getGetWeeklyTrendQueryKey() },
+  });
 
   // 구축상태별: 전체 상태 분포 (도넛)
   const statusPieData = useMemo(() => {
@@ -115,6 +123,28 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       progressRate: p.progressRate,
     }));
   }, [persons]);
+
+  // 공수분석: 담당자별 표준공수 vs 투입공수
+  const hoursData = useMemo(() => {
+    if (!persons) return [];
+    return persons.map((p) => ({
+      name: p.name,
+      표준공수: p.totalContractedHours,
+      투입공수: p.totalInvestedHours,
+    }));
+  }, [persons]);
+
+  // 주차별 추이: 주차별 전체/상태별 건수
+  const trendData = useMemo(() => {
+    if (!trend) return [];
+    return trend.map((t) => ({
+      week: t.week.replace(/^\d{4}년\s*/, ""),
+      전체: t.total,
+      진행: t.statusCounts["진행"] ?? 0,
+      완료: t.statusCounts["완료"] ?? 0,
+      지연: t.statusCounts["지연"] ?? 0,
+    }));
+  }, [trend]);
 
   // 담당자별 이동지역: 지역별 누적 막대 (total = 막대 위 총 건수 표기용)
   const { personRegionData, regionKeys, regionChartConfig } = useMemo(() => {
@@ -166,8 +196,14 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <TabsTrigger value="person" className="gap-1.5">
           <Users size={15} /> 담당자별
         </TabsTrigger>
+        <TabsTrigger value="hours" className="gap-1.5">
+          <Gauge size={15} /> 공수분석
+        </TabsTrigger>
         <TabsTrigger value="region" className="gap-1.5">
           <MapPin size={15} /> 이동지역별
+        </TabsTrigger>
+        <TabsTrigger value="trend" className="gap-1.5">
+          <TrendingUp size={15} /> 주차별 추이
         </TabsTrigger>
       </TabsList>
 
@@ -354,6 +390,72 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
             </CardContent>
           </Card>
         </div>
+      </TabsContent>
+
+      {/* 공수분석 */}
+      <TabsContent value="hours" className="mt-0">
+        <Card className="border-border">
+          <CardHeader>
+            <CardTitle className="text-base">담당자별 공수 분석</CardTitle>
+            <CardDescription>표준공수 대비 투입공수 (시간)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                표준공수: { label: "표준공수", color: "#94a3b8" },
+                투입공수: { label: "투입공수", color: "#6366f1" },
+              }}
+              className="max-h-[360px] w-full"
+            >
+              <BarChart data={hoursData} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="표준공수" fill="#94a3b8" radius={[3, 3, 0, 0]}>
+                  <LabelList dataKey="표준공수" position="top" fontSize={11} fontWeight={600} />
+                </Bar>
+                <Bar dataKey="투입공수" fill="#6366f1" radius={[3, 3, 0, 0]}>
+                  <LabelList dataKey="투입공수" position="top" fontSize={11} fontWeight={600} />
+                </Bar>
+              </BarChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      {/* 주차별 추이 */}
+      <TabsContent value="trend" className="mt-0">
+        <Card className="border-border">
+          <CardHeader>
+            <CardTitle className="text-base">주차별 구축 추이</CardTitle>
+            <CardDescription>주차가 지나며 전체/진행/완료/지연 건수 변화</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ChartContainer
+              config={{
+                전체: { label: "전체", color: "#0f172a" },
+                진행: { label: "진행", color: STATUS_COLORS["진행"] },
+                완료: { label: "완료", color: STATUS_COLORS["완료"] },
+                지연: { label: "지연", color: STATUS_COLORS["지연"] },
+              }}
+              className="max-h-[360px] w-full"
+            >
+              <LineChart data={trendData} margin={{ top: 16, right: 16, left: -16, bottom: 0 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Line type="monotone" dataKey="전체" stroke="#0f172a" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="진행" stroke={STATUS_COLORS["진행"]} strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="완료" stroke={STATUS_COLORS["완료"]} strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="지연" stroke={STATUS_COLORS["지연"]} strokeWidth={2} dot={{ r: 3 }} />
+              </LineChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
       </TabsContent>
     </Tabs>
   );

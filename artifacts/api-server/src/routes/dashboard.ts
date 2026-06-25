@@ -19,6 +19,9 @@ interface CacheEntry<T> {
 const cache = new Map<string, CacheEntry<unknown>>();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+// 구글시트 원본데이터를 마지막으로 실제 조회한 시각 (캐시 미스 시 갱신)
+let sheetFetchedAt = 0;
+
 async function getCached<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   const entry = cache.get(key) as CacheEntry<T> | undefined;
   if (entry && Date.now() - entry.fetchedAt < CACHE_TTL_MS) {
@@ -58,6 +61,17 @@ function extractRegion(raw: string): string {
   return raw.split("/")[0].trim();
 }
 
+// "YYYY년 MM월 N주차" 를 연/월/주차 순으로 비교 (문자열 정렬 시 10주차가 2주차보다 앞서는 문제 방지)
+function compareWeeks(a: string, b: string): number {
+  const parse = (s: string): [number, number, number] => {
+    const m = s.match(/(\d+)\s*년.*?(\d+)\s*월.*?(\d+)\s*주차/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+  };
+  const [ay, am, aw] = parse(a);
+  const [by, bm, bw] = parse(b);
+  return ay - by || am - bm || aw - bw || a.localeCompare(b);
+}
+
 async function fetchProjects(): Promise<SheetRow[]> {
   return getCached("sheet_projects", async () => {
     const connectors = new ReplitConnectors();
@@ -68,6 +82,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
     );
     const data = (await res.json()) as SheetValuesResponse;
     const rows = (data.values ?? []).slice(1).filter((r) => r[0]);
+    sheetFetchedAt = Date.now();
 
     return rows.map((r) => ({
       week: r[0] ?? "",
@@ -94,7 +109,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
 router.get("/dashboard/weeks", async (req, res) => {
   try {
     const projects = await fetchProjects();
-    const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort();
+    const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort(compareWeeks);
     res.json(weeks);
   } catch (err) {
     req.log.error({ err }, "Failed to fetch weeks");
@@ -110,7 +125,7 @@ router.get("/dashboard/summary", async (req, res) => {
 
     const projects = await fetchProjects();
     const filtered = week ? projects.filter((p) => p.week === week) : projects;
-    const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort();
+    const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort(compareWeeks);
 
     const statusCounts = { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
     for (const p of filtered) {
@@ -120,7 +135,17 @@ router.get("/dashboard/summary", async (req, res) => {
     }
 
     const persons = [...new Set(filtered.map((p) => p.person))].filter(Boolean);
-    res.json({ totalProjects: filtered.length, statusCounts, totalPersons: persons.length, weeks });
+    const products = [...new Set(filtered.map((p) => p.product))].filter(Boolean).sort();
+    const regions = [...new Set(filtered.map((p) => p.region))].filter(Boolean).sort();
+    res.json({
+      totalProjects: filtered.length,
+      statusCounts,
+      totalPersons: persons.length,
+      weeks,
+      products,
+      regions,
+      dataFetchedAt: sheetFetchedAt ? new Date(sheetFetchedAt).toISOString() : undefined,
+    });
   } catch (err) {
     req.log.error({ err }, "Failed to fetch summary");
     res.status(500).json({ error: "Failed to fetch data" });
@@ -131,10 +156,16 @@ router.get("/dashboard/summary", async (req, res) => {
 router.get("/dashboard/by-person", async (req, res) => {
   try {
     const parsed = GetByPersonQueryParams.safeParse(req.query);
-    const week = parsed.success ? parsed.data.week : undefined;
+    const { week, status, product, region } = parsed.success
+      ? parsed.data
+      : { week: undefined, status: undefined, product: undefined, region: undefined };
 
     const projects = await fetchProjects();
-    const filtered = week ? projects.filter((p) => p.week === week) : projects;
+    let filtered = projects;
+    if (week) filtered = filtered.filter((p) => p.week === week);
+    if (status) filtered = filtered.filter((p) => p.status === status);
+    if (product) filtered = filtered.filter((p) => p.product === product);
+    if (region) filtered = filtered.filter((p) => p.region === region);
 
     const persons = [...new Set(filtered.map((p) => p.person))].filter(Boolean).sort();
 
@@ -167,7 +198,16 @@ router.get("/dashboard/by-person", async (req, res) => {
 
       const regionCount = myProjects.filter((p) => p.region).length;
 
-      return { name, total: myProjects.length, statusCounts, progressRate, regionCount, topRegions };
+      return {
+        name,
+        total: myProjects.length,
+        statusCounts,
+        progressRate,
+        regionCount,
+        topRegions,
+        totalContractedHours: Math.round(totalContracted * 10) / 10,
+        totalInvestedHours: Math.round(totalInvested * 10) / 10,
+      };
     });
 
     res.json(result);
@@ -249,6 +289,30 @@ router.get("/dashboard/region-stats", async (req, res) => {
     res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to fetch region stats");
+    res.status(500).json({ error: "Failed to fetch data" });
+  }
+});
+
+// GET /api/dashboard/weekly-trend
+router.get("/dashboard/weekly-trend", async (req, res) => {
+  try {
+    const projects = await fetchProjects();
+    const weeks = [...new Set(projects.map((p) => p.week))].filter(Boolean).sort(compareWeeks);
+
+    const result = weeks.map((week) => {
+      const weekProjects = projects.filter((p) => p.week === week);
+      const statusCounts = { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
+      for (const p of weekProjects) {
+        if (p.status in statusCounts) {
+          statusCounts[p.status as keyof typeof statusCounts]++;
+        }
+      }
+      return { week, total: weekProjects.length, statusCounts };
+    });
+
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to fetch weekly trend");
     res.status(500).json({ error: "Failed to fetch data" });
   }
 });

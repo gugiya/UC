@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGetWeeks, useRefreshDashboard } from "@workspace/api-client-react";
+import {
+  useGetWeeks,
+  useRefreshDashboard,
+  useGetDashboardSummary,
+  getGetDashboardSummaryQueryKey,
+} from "@workspace/api-client-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { LayoutGrid, BarChart3 } from "lucide-react";
 import DashboardHeader from "./components/DashboardHeader";
@@ -9,6 +14,7 @@ import PersonGrid from "./components/PersonGrid";
 import DashboardCharts from "./components/DashboardCharts";
 import AdminAccessDialog from "./components/AdminAccessDialog";
 import SearchBar from "./components/SearchBar";
+import ExportButton from "./components/ExportButton";
 
 export default function Dashboard() {
   const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
@@ -16,6 +22,11 @@ export default function Dashboard() {
   const [adminOpen, setAdminOpen] = useState(false);
   const queryClient = useQueryClient();
   const { mutate: refresh, isPending: isRefreshing } = useRefreshDashboard();
+
+  const { data: summary } = useGetDashboardSummary(
+    { week: selectedWeek },
+    { query: { enabled: !!selectedWeek, queryKey: getGetDashboardSummaryQueryKey({ week: selectedWeek }) } }
+  );
 
   const handleRefresh = () => {
     refresh(undefined, {
@@ -46,6 +57,7 @@ export default function Dashboard() {
         onAdminClick={() => setAdminOpen(true)}
         onRefreshClick={handleRefresh}
         isRefreshing={isRefreshing}
+        dataFetchedAt={summary?.dataFetchedAt}
       />
       <AdminAccessDialog open={adminOpen} onOpenChange={setAdminOpen} />
       <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
@@ -75,6 +87,7 @@ export default function Dashboard() {
                     <h2 id="person-heading" className="text-xl font-semibold text-foreground tracking-tight">
                       담당자별 현황
                     </h2>
+                    <ExportButton week={selectedWeek} />
                   </div>
                   <PersonGrid week={selectedWeek} />
                 </section>

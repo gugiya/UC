@@ -61,6 +61,24 @@ paths:
           schema:
             type: string
           description: "기준일 필터 (예: 2026년 06월 2주차)"
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+          description: "구축상태 필터"
+        - name: product
+          in: query
+          required: false
+          schema:
+            type: string
+          description: "제품 필터"
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+          description: "이동지역 필터"
       responses:
         "200":
           description: OK
@@ -145,6 +163,22 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/RegionStat"
+
+  /dashboard/weekly-trend:
+    get:
+      operationId: getWeeklyTrend
+      tags: [dashboard]
+      summary: 주차별 추이
+      description: 주차별 전체/상태별 프로젝트 건수 추이 반환 (주차 오름차순)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeeklyTrendPoint"
 
   /dashboard/refresh:
     post:
@@ -241,6 +275,8 @@ components:
         - statusCounts
         - totalPersons
         - weeks
+        - products
+        - regions
       properties:
         totalProjects:
           type: integer
@@ -252,6 +288,19 @@ components:
           type: array
           items:
             type: string
+        products:
+          type: array
+          items:
+            type: string
+          description: 선택 주차의 제품 목록 (필터용)
+        regions:
+          type: array
+          items:
+            type: string
+          description: 선택 주차의 이동지역 목록 (필터용)
+        dataFetchedAt:
+          type: string
+          description: 구글시트 데이터를 마지막으로 가져온 시각 (ISO 8601)
 
     StatusCounts:
       type: object
@@ -282,6 +331,8 @@ components:
         - progressRate
         - regionCount
         - topRegions
+        - totalContractedHours
+        - totalInvestedHours
       properties:
         name:
           type: string
@@ -299,6 +350,26 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RegionCount"
+        totalContractedHours:
+          type: number
+          description: 표준공수 합계
+        totalInvestedHours:
+          type: number
+          description: 투입공수 합계
+
+    WeeklyTrendPoint:
+      type: object
+      required:
+        - week
+        - total
+        - statusCounts
+      properties:
+        week:
+          type: string
+        total:
+          type: integer
+        statusCounts:
+          $ref: "#/components/schemas/StatusCounts"
 
     RegionCount:
       type: object
