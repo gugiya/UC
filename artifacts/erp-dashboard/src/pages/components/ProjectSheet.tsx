@@ -217,7 +217,12 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                       <Badge variant="outline" className="font-mono text-xs text-muted-foreground bg-muted/50 border-none mb-1">
                         {project.projectCode}
                       </Badge>
-                      <h3 className="text-lg font-bold text-foreground">{project.customer}</h3>
+                      <h3 className="text-lg font-bold text-foreground">
+                        {project.customer}
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground align-middle">
+                          (표준공수 {project.contractedHours ?? 0} / 투입공수 {project.investedHours ?? 0})
+                        </span>
+                      </h3>
                     </div>
                     <Badge variant="outline" className={`px-2.5 py-0.5 shrink-0 ${getStatusBadgeColor(project.status)}`}>
                       {project.status}

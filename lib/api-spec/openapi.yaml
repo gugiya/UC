@@ -320,6 +320,10 @@ components:
           type: string
         region:
           type: string
+        contractedHours:
+          type: number
+        investedHours:
+          type: number
 
     RegionStat:
       type: object

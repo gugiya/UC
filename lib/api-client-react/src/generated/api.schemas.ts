@@ -55,6 +55,8 @@ export interface Project {
   constructionEndDate?: string;
   constructionType?: string;
   region?: string;
+  contractedHours?: number;
+  investedHours?: number;
 }
 
 export interface RegionStat {
