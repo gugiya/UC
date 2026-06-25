@@ -232,7 +232,11 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                   <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <UserCircle2 size={16} />
-                      <span>PM: <span className="font-medium text-foreground">{project.pm}</span></span>
+                      <span>
+                        PM: <span className="font-medium text-foreground">{project.pm}</span>
+                        <span className="mx-1.5 text-border">·</span>
+                        담당자: <span className="font-medium text-foreground">{project.person}</span>
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Banknote size={16} />
