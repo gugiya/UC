@@ -236,7 +236,7 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Banknote size={16} />
-                      <span>수주금액: <span className="font-medium text-foreground">{project.contractAmount}</span></span>
+                      <span>수주금액: <span className="font-medium text-foreground">{project.contractAmount}원</span></span>
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <FileText size={16} />
