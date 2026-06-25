@@ -43,6 +43,13 @@ const STATUS_COLORS: Record<string, string> = {
   보류: "#f97316",
 };
 
+// 이동지역 누적 막대용 색상 팔레트 (지역 수만큼 순환)
+const REGION_PALETTE = [
+  "#3b82f6", "#22c55e", "#f97316", "#a855f7", "#ec4899",
+  "#14b8a6", "#eab308", "#ef4444", "#6366f1", "#06b6d4",
+  "#84cc16", "#f43f5e", "#8b5cf6", "#0ea5e9", "#d946ef",
+];
+
 const statusChartConfig: ChartConfig = {
   대기: { label: "대기", color: STATUS_COLORS["대기"] },
   진행: { label: "진행", color: STATUS_COLORS["진행"] },
@@ -100,14 +107,42 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       .sort((a, b) => b.count - a.count);
   }, [persons]);
 
-  // 담당자별: 이동지역 건수 + 진행률
+  // 담당자별: 진행률
   const personData = useMemo(() => {
     if (!persons) return [];
     return persons.map((p) => ({
       name: p.name,
-      regionCount: p.regionCount,
       progressRate: p.progressRate,
     }));
+  }, [persons]);
+
+  // 담당자별 이동지역: 지역별 누적 막대 (total = 막대 위 총 건수 표기용)
+  const { personRegionData, regionKeys, regionChartConfig } = useMemo(() => {
+    if (!persons) {
+      return { personRegionData: [], regionKeys: [] as string[], regionChartConfig: {} as ChartConfig };
+    }
+    // 전체 지역을 합계 기준 내림차순으로 정렬해 누적 순서/색상 고정
+    const totals = new Map<string, number>();
+    for (const p of persons) {
+      for (const r of p.topRegions) {
+        totals.set(r.region, (totals.get(r.region) ?? 0) + r.count);
+      }
+    }
+    const regionKeys = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([r]) => r);
+
+    const regionChartConfig: ChartConfig = {};
+    regionKeys.forEach((r, i) => {
+      regionChartConfig[r] = { label: r, color: REGION_PALETTE[i % REGION_PALETTE.length] };
+    });
+
+    const personRegionData = persons.map((p) => {
+      const row: Record<string, string | number> = { name: p.name, total: p.regionCount };
+      for (const k of regionKeys) row[k] = 0;
+      for (const r of p.topRegions) row[r.region] = r.count;
+      return row;
+    });
+
+    return { personRegionData, regionKeys, regionChartConfig };
   }, [persons]);
 
   const isLoading = summaryLoading || personsLoading;
@@ -248,21 +283,49 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
           <Card className="border-border">
             <CardHeader>
               <CardTitle className="text-base">담당자별 이동지역 건수</CardTitle>
-              <CardDescription>담당자별 이동지역 총 건수</CardDescription>
+              <CardDescription>담당자별 지역 누적 건수</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer
-                config={{ regionCount: { label: "이동지역 건수", color: "#6366f1" } }}
-                className="max-h-[320px] w-full"
-              >
-                <BarChart data={personData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+              <ChartContainer config={regionChartConfig} className="max-h-[320px] w-full">
+                <BarChart data={personRegionData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
                   <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                   <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="regionCount" fill="#6366f1" radius={[4, 4, 0, 0]}>
-                    <LabelList dataKey="regionCount" position="top" fontSize={12} fontWeight={600} />
-                  </Bar>
+                  <ChartTooltip
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      // 0건 지역은 숨겨 가독성 유지
+                      const items = payload.filter(
+                        (p) => typeof p.value === "number" && p.value > 0
+                      );
+                      if (!items.length) return null;
+                      return (
+                        <div className="grid min-w-[8rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+                          <div className="font-medium">{label}</div>
+                          {items.map((it) => (
+                            <div key={String(it.dataKey)} className="flex items-center gap-2">
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                                style={{ background: it.color }}
+                              />
+                              <span className="text-muted-foreground">{it.name}</span>
+                              <span className="ml-auto font-mono font-medium tabular-nums text-foreground">
+                                {it.value}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }}
+                  />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {regionKeys.map((r, i) => (
+                    <Bar key={r} dataKey={r} stackId="a" fill={regionChartConfig[r].color as string} radius={[0, 0, 0, 0]}>
+                      {i === regionKeys.length - 1 && (
+                        <LabelList dataKey="total" position="top" fontSize={12} fontWeight={700} />
+                      )}
+                    </Bar>
+                  ))}
                 </BarChart>
               </ChartContainer>
             </CardContent>
