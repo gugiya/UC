@@ -13,7 +13,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (weeks && weeks.length > 0 && !selectedWeek) {
-      setSelectedWeek(weeks[0]);
+      setSelectedWeek(weeks[weeks.length - 1]);
     }
   }, [weeks, selectedWeek]);
 
