@@ -3,3 +3,4 @@
 - [Replit proxy & client IP](replit-proxy-ip.md) — IP 기반 rate limit/로깅은 trust proxy + req.ip 사용, x-forwarded-for 직접 파싱 금지
 - [Recharts stacked-bar total label](recharts-stacked-total-label.md) — show stack total via LabelList on the last Bar; zero top segment is fine
 - [이동지역 region vs regionFull](region-field-semantics.md) — region=분류값(필터/집계), regionFull=AT열 원본(상세 표시만). 합치지 말 것
+- [한국 시도 choropleth 지도](korea-choropleth-map.md) — React 19라 react-simple-maps 대신 d3-geo+topojson-client 직접 렌더. 정식명칭→단축명 매핑 필수

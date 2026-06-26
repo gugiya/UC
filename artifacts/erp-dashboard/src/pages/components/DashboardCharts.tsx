@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   useGetDashboardSummary,
   getGetDashboardSummaryQueryKey,
@@ -31,7 +31,8 @@ import {
   Line,
   LineChart,
 } from "recharts";
-import { Activity, MapPin, Users, Gauge, TrendingUp } from "lucide-react";
+import { Activity, MapPin, Users, Gauge, TrendingUp, BarChart3, Map as MapIcon } from "lucide-react";
+import KoreaRegionMap from "./KoreaRegionMap";
 
 interface DashboardChartsProps {
   week: string;
@@ -175,6 +176,8 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     return { personRegionData, regionKeys, regionChartConfig };
   }, [persons]);
 
+  const [regionView, setRegionView] = useState<"chart" | "map">("chart");
+
   const isLoading = summaryLoading || personsLoading;
 
   if (isLoading || !summary || !persons) {
@@ -279,36 +282,77 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       <TabsContent value="region" className="mt-0">
         <Card className="border-border">
           <CardHeader>
-            <CardTitle className="text-base">이동지역별 프로젝트 건수</CardTitle>
-            <CardDescription>전체 담당자 기준 지역별 합계</CardDescription>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">이동지역별 프로젝트 건수</CardTitle>
+                <CardDescription>전체 담당자 기준 지역별 합계</CardDescription>
+              </div>
+              {/* 그래프 / 지도 전환 토글 */}
+              <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
+                <button
+                  onClick={() => setRegionView("chart")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    regionView === "chart"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  data-testid="button-region-view-chart"
+                >
+                  <BarChart3 size={14} /> 그래프
+                </button>
+                <button
+                  onClick={() => setRegionView("map")}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    regionView === "map"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  data-testid="button-region-view-map"
+                >
+                  <MapIcon size={14} /> 지도
+                </button>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <ChartContainer
-              config={{ count: { label: "건수", color: "#3b82f6" } }}
-              className="w-full"
-              style={{ height: Math.max(regionData.length * 38, 200) }}
-            >
-              <BarChart
-                data={regionData}
-                layout="vertical"
-                margin={{ top: 4, right: 32, left: 8, bottom: 4 }}
+            {regionView === "chart" ? (
+              <ChartContainer
+                config={{ count: { label: "건수", color: "#3b82f6" } }}
+                className="w-full"
+                style={{ height: Math.max(regionData.length * 38, 200) }}
               >
-                <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-                <XAxis type="number" tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
-                <YAxis
-                  type="category"
-                  dataKey="region"
-                  tickLine={false}
-                  axisLine={false}
-                  width={56}
-                  fontSize={12}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]}>
-                  <LabelList dataKey="count" position="right" fontSize={12} fontWeight={600} />
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+                <BarChart
+                  data={regionData}
+                  layout="vertical"
+                  margin={{ top: 4, right: 32, left: 8, bottom: 4 }}
+                >
+                  <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+                  <XAxis type="number" tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="region"
+                    tickLine={false}
+                    axisLine={false}
+                    width={56}
+                    fontSize={12}
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]}>
+                    <LabelList dataKey="count" position="right" fontSize={12} fontWeight={600} />
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            ) : (
+              <div className="flex flex-col items-center gap-4 py-2">
+                <KoreaRegionMap data={regionData} />
+                {/* 범례 */}
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span>적음</span>
+                  <span className="h-2.5 w-32 rounded-full" style={{ background: "linear-gradient(to right, #eef2f7, #dbeafe, #1d4ed8)" }} />
+                  <span>많음</span>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </TabsContent>
