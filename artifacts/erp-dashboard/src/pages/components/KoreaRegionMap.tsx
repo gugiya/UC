@@ -216,9 +216,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     dragging.current = true;
     moved.current = false;
-    setIsDragging(true);
     last.current = { x: e.clientX, y: e.clientY };
-    svgRef.current?.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -227,7 +225,10 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     if (!svg) return;
     const dx = e.clientX - last.current.x;
     const dy = e.clientY - last.current.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) moved.current = true;
+    if (Math.abs(dx) + Math.abs(dy) > 3) {
+      moved.current = true;
+      setIsDragging(true);
+    }
     last.current = { x: e.clientX, y: e.clientY };
     const rect = svg.getBoundingClientRect();
     setView((vb) =>
@@ -239,12 +240,9 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     );
   };
 
-  const endDrag = (e?: React.PointerEvent<SVGSVGElement>) => {
+  const endDrag = () => {
     dragging.current = false;
     setIsDragging(false);
-    if (e && svgRef.current?.hasPointerCapture(e.pointerId)) {
-      svgRef.current.releasePointerCapture(e.pointerId);
-    }
   };
 
   const isZoomed = view.w < WIDTH - 0.5;
