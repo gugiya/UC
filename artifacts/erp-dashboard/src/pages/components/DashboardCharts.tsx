@@ -128,7 +128,15 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
   // 이동 세부지역(시군구) 분포: 프로젝트의 regionFull "/" 뒷부분 마지막 토큰을 시군구로 사용
   const regionDetailData = useMemo(() => {
     if (!projects) return [];
-    const m = new Map<string, { region: string; subRegion: string; count: number }>();
+    const m = new Map<
+      string,
+      {
+        region: string;
+        subRegion: string;
+        count: number;
+        items: { customer: string; person: string }[];
+      }
+    >();
     for (const p of projects) {
       const full = (p.regionFull ?? "").trim();
       if (!full) continue;
@@ -136,9 +144,14 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       if (!sub) continue;
       const region = (p.region ?? "").trim();
       const key = `${region}|${sub}`;
+      const item = { customer: p.customer ?? "", person: p.person ?? "" };
       const cur = m.get(key);
-      if (cur) cur.count += 1;
-      else m.set(key, { region, subRegion: sub, count: 1 });
+      if (cur) {
+        cur.count += 1;
+        cur.items.push(item);
+      } else {
+        m.set(key, { region, subRegion: sub, count: 1, items: [item] });
+      }
     }
     return [...m.values()];
   }, [projects]);

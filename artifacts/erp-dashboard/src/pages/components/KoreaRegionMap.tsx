@@ -6,9 +6,19 @@ import type { FeatureCollection, Geometry } from "geojson";
 import topoData from "@/assets/korea-municipalities.json";
 import { shadeByCount } from "./regionColors";
 
+interface RegionItem {
+  customer: string;
+  person: string;
+}
+
 interface KoreaRegionMapProps {
   // region = 시도 단축명(예: "경남"), subRegion = 세부 시군구명(예: "사천시")
-  data: { region: string; subRegion: string; count: number }[];
+  data: {
+    region: string;
+    subRegion: string;
+    count: number;
+    items?: RegionItem[];
+  }[];
 }
 
 // 시군구 코드 앞 2자리 → 시도 단축명
@@ -56,6 +66,19 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     for (const d of data) {
       const key = matchKey(d.region, d.subRegion);
       m.set(key, (m.get(key) ?? 0) + d.count);
+    }
+    return m;
+  }, [data]);
+
+  // 키별 고객사/담당자 목록 (툴팁 표시용)
+  const itemsByKey = useMemo(() => {
+    const m = new Map<string, RegionItem[]>();
+    for (const d of data) {
+      if (!d.items?.length) continue;
+      const key = matchKey(d.region, d.subRegion);
+      const arr = m.get(key) ?? [];
+      arr.push(...d.items);
+      m.set(key, arr);
     }
     return m;
   }, [data]);
@@ -119,6 +142,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     y: number;
     name: string;
     count: number;
+    items: RegionItem[];
   } | null>(null);
 
   return (
@@ -146,6 +170,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
                     y: e.nativeEvent.offsetY,
                     name: s.label,
                     count,
+                    items: itemsByKey.get(s.key) ?? [],
                   })
                 }
                 onMouseLeave={() => setHover(null)}
@@ -179,6 +204,15 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
           <div className="text-muted-foreground">
             {hover.count > 0 ? `${hover.count}건` : "이동 없음"}
           </div>
+          {hover.items.length > 0 && (
+            <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto border-t border-border/60 pt-1 text-foreground">
+              {hover.items.map((it, idx) => (
+                <li key={idx} className="whitespace-nowrap">
+                  {[it.customer, it.person].filter(Boolean).join(", ")}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
