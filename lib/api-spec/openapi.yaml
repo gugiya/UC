@@ -363,6 +363,7 @@ components:
         - week
         - total
         - statusCounts
+        - persons
       properties:
         week:
           type: string
@@ -370,6 +371,22 @@ components:
           type: integer
         statusCounts:
           $ref: "#/components/schemas/StatusCounts"
+        persons:
+          type: array
+          description: 해당 주차의 담당자별 전체 건수
+          items:
+            $ref: "#/components/schemas/PersonWeekCount"
+
+    PersonWeekCount:
+      type: object
+      required:
+        - name
+        - total
+      properties:
+        name:
+          type: string
+        total:
+          type: integer
 
     RegionCount:
       type: object

@@ -145,7 +145,11 @@ export const GetWeeklyTrendResponseItem = zod.object({
   "완료": zod.number(),
   "보류": zod.number(),
   "지연": zod.number()
-})
+}),
+  "persons": zod.array(zod.object({
+  "name": zod.string(),
+  "total": zod.number()
+})).describe('해당 주차의 담당자별 전체 건수')
 })
 export const GetWeeklyTrendResponse = zod.array(GetWeeklyTrendResponseItem)
 

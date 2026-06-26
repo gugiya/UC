@@ -16,6 +16,7 @@ export * from './getProjectsParams';
 export * from './getRegionStatsParams';
 export * from './healthStatus';
 export * from './personStat';
+export * from './personWeekCount';
 export * from './project';
 export * from './refreshResult';
 export * from './regionCount';

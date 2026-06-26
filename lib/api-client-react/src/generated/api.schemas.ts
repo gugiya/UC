@@ -54,10 +54,17 @@ export interface PersonStat {
   totalInvestedHours: number;
 }
 
+export interface PersonWeekCount {
+  name: string;
+  total: number;
+}
+
 export interface WeeklyTrendPoint {
   week: string;
   total: number;
   statusCounts: StatusCounts;
+  /** 해당 주차의 담당자별 전체 건수 */
+  persons: PersonWeekCount[];
 }
 
 export interface Project {

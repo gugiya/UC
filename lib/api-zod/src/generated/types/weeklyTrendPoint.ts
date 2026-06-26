@@ -5,10 +5,13 @@
  * ERP 구축현황 대시보드 API
  * OpenAPI spec version: 0.1.0
  */
+import type { PersonWeekCount } from './personWeekCount';
 import type { StatusCounts } from './statusCounts';
 
 export interface WeeklyTrendPoint {
   week: string;
   total: number;
   statusCounts: StatusCounts;
+  /** 해당 주차의 담당자별 전체 건수 */
+  persons: PersonWeekCount[];
 }
