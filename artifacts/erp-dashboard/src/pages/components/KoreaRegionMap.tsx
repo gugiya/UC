@@ -128,7 +128,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     <div className="relative w-full flex justify-center">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full max-w-[460px] h-auto"
+        className="w-full max-w-[620px] h-auto"
         role="img"
         aria-label="이동 세부지역 전국 분포 지도"
       >
