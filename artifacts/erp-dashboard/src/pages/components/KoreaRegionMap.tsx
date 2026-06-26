@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { FeatureCollection, Geometry } from "geojson";
 import topoData from "@/assets/korea-municipalities.json";
 import { shadeByCount } from "./regionColors";
+import { RotateCcw, Plus, Minus, X } from "lucide-react";
 
 interface RegionItem {
   customer: string;
@@ -58,6 +59,34 @@ function matchKey(region: string, muni: string): string {
 
 const WIDTH = 480;
 const HEIGHT = 600;
+const ASPECT = HEIGHT / WIDTH;
+const MIN_W = WIDTH * 0.12; // 최대 확대 (약 8배)
+
+interface ViewBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const INITIAL_VIEW: ViewBox = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+
+// 뷰박스를 콘텐츠 영역(0~WIDTH, 0~HEIGHT) 안으로 클램프
+function clampView(vb: ViewBox): ViewBox {
+  const w = Math.min(WIDTH, Math.max(MIN_W, vb.w));
+  const h = w * ASPECT;
+  const x = Math.min(WIDTH - w, Math.max(0, vb.x));
+  const y = Math.min(HEIGHT - h, Math.max(0, vb.y));
+  return { x, y, w, h };
+}
+
+interface TipData {
+  x: number;
+  y: number;
+  name: string;
+  count: number;
+  items: RegionItem[];
+}
 
 export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
   // 데이터: "시도|시군구(접미사 제거)" 키별 건수
@@ -137,21 +166,133 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     return [...agg.entries()].sort((a, b) => b[1] - a[1]);
   }, [data, mappedKeys]);
 
-  const [hover, setHover] = useState<{
-    x: number;
-    y: number;
-    name: string;
-    count: number;
-    items: RegionItem[];
-  } | null>(null);
+  const [hover, setHover] = useState<TipData | null>(null);
+  // 클릭 고정: 고정되면 hover 대신 이 패널을 표시하고 스크롤/닫기 가능
+  const [pinned, setPinned] = useState<TipData | null>(null);
+  const [view, setView] = useState<ViewBox>(INITIAL_VIEW);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragging = useRef(false);
+  const moved = useRef(false);
+  const last = useRef({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  // 마우스 휠 확대/축소 (passive:false 로 등록해야 preventDefault 가능)
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      setView((vb) => {
+        const factor = e.deltaY < 0 ? 0.85 : 1 / 0.85;
+        const w = Math.min(WIDTH, Math.max(MIN_W, vb.w * factor));
+        const h = w * ASPECT;
+        // 커서 아래 지점이 고정되도록 x/y 보정
+        const mx = vb.x + px * vb.w;
+        const my = vb.y + py * vb.h;
+        return clampView({ x: mx - px * w, y: my - py * h, w, h });
+      });
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }, []);
+
+  // 버튼 줌 (지도 중심 기준)
+  const zoomBy = (factor: number) => {
+    setView((vb) => {
+      const w = Math.min(WIDTH, Math.max(MIN_W, vb.w * factor));
+      const h = w * ASPECT;
+      const cx = vb.x + vb.w / 2;
+      const cy = vb.y + vb.h / 2;
+      return clampView({ x: cx - w / 2, y: cy - h / 2, w, h });
+    });
+  };
+
+  const resetView = () => setView(INITIAL_VIEW);
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    dragging.current = true;
+    moved.current = false;
+    setIsDragging(true);
+    last.current = { x: e.clientX, y: e.clientY };
+    svgRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragging.current) return;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const dx = e.clientX - last.current.x;
+    const dy = e.clientY - last.current.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved.current = true;
+    last.current = { x: e.clientX, y: e.clientY };
+    const rect = svg.getBoundingClientRect();
+    setView((vb) =>
+      clampView({
+        ...vb,
+        x: vb.x - (dx * vb.w) / rect.width,
+        y: vb.y - (dy * vb.h) / rect.height,
+      })
+    );
+  };
+
+  const endDrag = (e?: React.PointerEvent<SVGSVGElement>) => {
+    dragging.current = false;
+    setIsDragging(false);
+    if (e && svgRef.current?.hasPointerCapture(e.pointerId)) {
+      svgRef.current.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const isZoomed = view.w < WIDTH - 0.5;
+  const active = pinned ?? hover;
 
   return (
     <div className="relative w-full flex justify-center">
+      {/* 줌 컨트롤 */}
+      <div className="absolute right-1 top-1 z-20 flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={() => zoomBy(0.8)}
+          className="flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/90 text-foreground shadow-sm hover:bg-muted"
+          aria-label="확대"
+        >
+          <Plus size={14} />
+        </button>
+        <button
+          type="button"
+          onClick={() => zoomBy(1 / 0.8)}
+          className="flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/90 text-foreground shadow-sm hover:bg-muted"
+          aria-label="축소"
+        >
+          <Minus size={14} />
+        </button>
+        <button
+          type="button"
+          onClick={resetView}
+          disabled={!isZoomed}
+          className="flex h-7 w-7 items-center justify-center rounded-md border border-border/60 bg-background/90 text-foreground shadow-sm hover:bg-muted disabled:opacity-40"
+          aria-label="초기화"
+        >
+          <RotateCcw size={13} />
+        </button>
+      </div>
+
       <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full max-w-[760px] h-auto"
+        ref={svgRef}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        className="w-full max-w-[760px] h-auto touch-none select-none"
+        style={{ cursor: isDragging ? "grabbing" : "grab" }}
         role="img"
         aria-label="이동 세부지역 전국 분포 지도"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onPointerLeave={endDrag}
       >
         {shapes.map((s, i) => {
           const count = countByKey.get(s.key) ?? 0;
@@ -161,9 +302,9 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
               <path
                 d={s.d}
                 fill={shadeByCount(s.short, count, maxCount)}
-                stroke="#ffffff"
-                strokeWidth={0.5}
-                className="transition-opacity hover:opacity-80 cursor-default"
+                stroke={pinned?.name === s.label ? "#1e3a8a" : "#ffffff"}
+                strokeWidth={pinned?.name === s.label ? 1.2 : 0.5}
+                className="transition-opacity hover:opacity-80 cursor-pointer"
                 onMouseEnter={(e) =>
                   setHover({
                     x: e.nativeEvent.offsetX,
@@ -174,6 +315,17 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
                   })
                 }
                 onMouseLeave={() => setHover(null)}
+                onClick={(e) => {
+                  if (moved.current) return; // 드래그였으면 클릭 무시
+                  const next: TipData = {
+                    x: e.nativeEvent.offsetX,
+                    y: e.nativeEvent.offsetY,
+                    name: s.label,
+                    count,
+                    items: itemsByKey.get(s.key) ?? [],
+                  };
+                  setPinned((cur) => (cur?.name === s.label ? null : next));
+                }}
                 data-testid={`region-map-${s.short}-${s.muni}`}
               />
               {count > 0 && Number.isFinite(centroid[0]) && (
@@ -195,23 +347,46 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
         })}
       </svg>
 
-      {hover && (
+      {active && (
         <div
-          className="pointer-events-none absolute z-10 rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs shadow-lg"
-          style={{ left: hover.x + 12, top: hover.y + 12 }}
+          className={`absolute z-10 rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs shadow-lg ${
+            pinned ? "pointer-events-auto" : "pointer-events-none"
+          }`}
+          style={{
+            left: Math.min(active.x + 12, 760 - 180),
+            top: active.y + 12,
+            maxWidth: 200,
+          }}
         >
-          <div className="font-semibold text-foreground">{hover.name}</div>
-          <div className="text-muted-foreground">
-            {hover.count > 0 ? `${hover.count}건` : "이동 없음"}
+          <div className="flex items-start justify-between gap-2">
+            <div className="font-semibold text-foreground">{active.name}</div>
+            {pinned && (
+              <button
+                type="button"
+                onClick={() => setPinned(null)}
+                className="-mr-1 -mt-0.5 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="닫기"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
-          {hover.items.length > 0 && (
+          <div className="text-muted-foreground">
+            {active.count > 0 ? `${active.count}건` : "이동 없음"}
+          </div>
+          {active.items.length > 0 && (
             <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto border-t border-border/60 pt-1 text-foreground">
-              {hover.items.map((it, idx) => (
+              {active.items.map((it, idx) => (
                 <li key={idx} className="whitespace-nowrap">
                   {[it.customer, it.person].filter(Boolean).join(", ")}
                 </li>
               ))}
             </ul>
+          )}
+          {!pinned && active.items.length > 0 && (
+            <p className="mt-1 text-[10px] text-muted-foreground/80">
+              클릭하면 고정됩니다
+            </p>
           )}
         </div>
       )}

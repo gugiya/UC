@@ -23,3 +23,5 @@ description: 이동 세부지역 전국 분포 지도를 시군구 단위로 그
 **도(시도) 색상 공유:** `components/regionColors.ts`의 `PROVINCE_COLORS`(17개 시도 단축명→고유색)를 좌측 이동지역별 막대그래프(`<Cell fill={provinceColor(region)}>`)와 우측 시군구 지도(`shadeByCount(short, count, max)`, 도 색상에서 흰색으로 보간해 건수=진하기)가 함께 사용한다. 범례도 도별 색칩으로 표시. 미지정 도→회색 fallback, count=0/NaN→#eef2f7.
 
 **섬 제외:** fitSize 전에 `울릉군`,`옹진군`(인천)을 feature에서 제거 → 본토 기준으로 지도가 더 크게 스케일되고 미표기/집계에서도 제외됨.
+
+**줌/팬/클릭고정 인터랙션:** SVG `viewBox`를 state로 제어해 휠/버튼 줌·드래그 팬 구현. 휠은 `addEventListener("wheel", ..., {passive:false})`(useEffect)로 등록해야 preventDefault 가능(React onWheel은 passive라 불가). 팬 연속성을 위해 pointerdown에서 `setPointerCapture`, up/cancel/leave에서 release. 드래그 vs 클릭은 moved ref(>3px)로 구분. 커서(grab/grabbing)는 ref 아닌 state여야 리렌더됨. 클릭하면 pinned state로 정보패널 고정(pointer-events-auto라 스크롤 가능, X 닫기), hover는 `active = pinned ?? hover`로 고정 중엔 숨김. 패널 위치는 클릭 이벤트 offsetX/Y 사용.
