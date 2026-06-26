@@ -81,10 +81,11 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
       Geometry,
       { name: string; code: string }
     >;
-    // 울릉군(울릉도)은 본토에서 멀리 떨어져 있어 제외 → 본토 기준으로 더 크게 표시
+    // 본토에서 멀리 떨어진 섬 지역(울릉군, 인천 옹진군)은 제외 → 본토 기준으로 더 크게 표시
+    const EXCLUDED = new Set(["울릉군", "옹진군"]);
     const fc: typeof fcRaw = {
       ...fcRaw,
-      features: fcRaw.features.filter((g) => g.properties.name !== "울릉군"),
+      features: fcRaw.features.filter((g) => !EXCLUDED.has(g.properties.name)),
     };
     const projection = geoMercator().fitSize([WIDTH, HEIGHT], fc);
     const pathGen = geoPath(projection);
