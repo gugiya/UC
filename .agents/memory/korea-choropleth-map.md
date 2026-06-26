@@ -19,3 +19,7 @@ description: 이동 세부지역 전국 분포 지도를 시군구 단위로 그
 **데이터 출처:** 지도는 `useGetProjects(week)`(person 미지정=전체)로 받은 프로젝트의 `regionFull`(AT "/" 뒷부분) 마지막 토큰을 시군구로 집계. 시도 막대는 기존대로 by-person topRegions(시도 단위). region이 있으면 regionFull도 항상 존재(같은 raw에서 추출)하므로 두 합계는 구조적으로 일치.
 
 **성능:** 폴리곤 경로(pathGen(geo))·centroid는 useMemo로 1회만 계산하고, hover는 onMouseEnter/Leave만(onMouseMove 제거)으로 250개 geoPath 매 프레임 재계산을 방지.
+
+**도(시도) 색상 공유:** `components/regionColors.ts`의 `PROVINCE_COLORS`(17개 시도 단축명→고유색)를 좌측 이동지역별 막대그래프(`<Cell fill={provinceColor(region)}>`)와 우측 시군구 지도(`shadeByCount(short, count, max)`, 도 색상에서 흰색으로 보간해 건수=진하기)가 함께 사용한다. 범례도 도별 색칩으로 표시. 미지정 도→회색 fallback, count=0/NaN→#eef2f7.
+
+**섬 제외:** fitSize 전에 `울릉군`,`옹진군`(인천)을 feature에서 제거 → 본토 기준으로 지도가 더 크게 스케일되고 미표기/집계에서도 제외됨.

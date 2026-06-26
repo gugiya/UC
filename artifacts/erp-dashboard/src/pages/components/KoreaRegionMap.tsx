@@ -4,6 +4,7 @@ import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { FeatureCollection, Geometry } from "geojson";
 import topoData from "@/assets/korea-municipalities.json";
+import { shadeByCount } from "./regionColors";
 
 interface KoreaRegionMapProps {
   // region = 시도 단축명(예: "경남"), subRegion = 세부 시군구명(예: "사천시")
@@ -47,16 +48,6 @@ function matchKey(region: string, muni: string): string {
 
 const WIDTH = 480;
 const HEIGHT = 600;
-
-// 건수 0 = 연한 회색, 많을수록 진한 브랜드 블루로 보간
-function colorFor(count: number, max: number): string {
-  if (count <= 0 || max <= 0) return "#eef2f7";
-  const t = Math.sqrt(count / max); // 작은 값도 구분되도록 sqrt 스케일
-  const from = [219, 234, 254]; // #dbeafe
-  const to = [29, 78, 216]; // #1d4ed8
-  const ch = (i: number) => Math.round(from[i] + (to[i] - from[i]) * t);
-  return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`;
-}
 
 export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
   // 데이터: "시도|시군구(접미사 제거)" 키별 건수
@@ -145,7 +136,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
             <g key={i}>
               <path
                 d={s.d}
-                fill={colorFor(count, maxCount)}
+                fill={shadeByCount(s.short, count, maxCount)}
                 stroke="#ffffff"
                 strokeWidth={0.5}
                 className="transition-opacity hover:opacity-80 cursor-default"

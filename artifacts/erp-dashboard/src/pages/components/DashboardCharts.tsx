@@ -35,6 +35,7 @@ import {
 } from "recharts";
 import { Activity, MapPin, Users, Gauge, TrendingUp } from "lucide-react";
 import KoreaRegionMap from "./KoreaRegionMap";
+import { provinceColor } from "./regionColors";
 
 interface DashboardChartsProps {
   week: string;
@@ -332,7 +333,10 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                     fontSize={12}
                   />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="count" fill="#3b82f6" radius={[0, 4, 4, 0]}>
+                  <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+                    {regionData.map((entry) => (
+                      <Cell key={entry.region} fill={provinceColor(entry.region)} />
+                    ))}
                     <LabelList dataKey="count" position="right" fontSize={12} fontWeight={600} />
                   </Bar>
                 </BarChart>
@@ -348,14 +352,20 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
             <CardContent>
               <div className="flex flex-col items-center gap-4 py-2">
                 <KoreaRegionMap data={regionDetailData} />
-                {/* 범례 */}
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>적음</span>
-                  <span
-                    className="h-2.5 w-32 rounded-full"
-                    style={{ background: "linear-gradient(to right, #eef2f7, #dbeafe, #1d4ed8)" }}
-                  />
-                  <span>많음</span>
+                {/* 범례: 색상=도(시도), 진하기=건수 */}
+                <div className="flex flex-col items-center gap-2">
+                  <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs">
+                    {regionData.map((r) => (
+                      <span key={r.region} className="flex items-center gap-1">
+                        <span
+                          className="inline-block h-2.5 w-2.5 rounded-sm"
+                          style={{ background: provinceColor(r.region) }}
+                        />
+                        <span className="text-muted-foreground">{r.region}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">색상은 도(시도), 진하기는 건수를 나타냅니다</p>
                 </div>
               </div>
             </CardContent>
