@@ -349,13 +349,12 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
 
       {active && (
         <div
-          className={`absolute z-10 rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs shadow-lg ${
+          className={`absolute z-10 w-max max-w-[260px] rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs shadow-lg ${
             pinned ? "pointer-events-auto" : "pointer-events-none"
           }`}
           style={{
-            left: Math.min(active.x + 12, 760 - 180),
+            left: Math.min(active.x + 12, 760 - 270),
             top: active.y + 12,
-            maxWidth: 200,
           }}
         >
           <div className="flex items-start justify-between gap-2">
@@ -375,9 +374,9 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
             {active.count > 0 ? `${active.count}건` : "이동 없음"}
           </div>
           {active.items.length > 0 && (
-            <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto border-t border-border/60 pt-1 text-foreground">
+            <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto overflow-x-hidden border-t border-border/60 pt-1 text-foreground">
               {active.items.map((it, idx) => (
-                <li key={idx} className="whitespace-nowrap">
+                <li key={idx} className="break-words leading-snug">
                   {[it.customer, it.person].filter(Boolean).join(", ")}
                 </li>
               ))}

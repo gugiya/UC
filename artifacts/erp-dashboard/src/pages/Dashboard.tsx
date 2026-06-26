@@ -30,6 +30,7 @@ export default function Dashboard() {
 
   const [activeTab, setActiveTab] = useState<string>("cards");
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
+  const [productFilter, setProductFilter] = useState<string>(ALL);
   const [regionFilter, setRegionFilter] = useState<string>(ALL);
 
   const { data: summary } = useGetDashboardSummary(
@@ -37,9 +38,10 @@ export default function Dashboard() {
     { query: { enabled: !!selectedWeek, queryKey: getGetDashboardSummaryQueryKey({ week: selectedWeek }) } }
   );
 
-  const hasFilter = statusFilter !== ALL || regionFilter !== ALL;
+  const hasFilter = statusFilter !== ALL || productFilter !== ALL || regionFilter !== ALL;
   const resetFilters = () => {
     setStatusFilter(ALL);
+    setProductFilter(ALL);
     setRegionFilter(ALL);
   };
 
@@ -104,6 +106,18 @@ export default function Dashboard() {
                       </SelectContent>
                     </Select>
 
+                    <Select value={productFilter} onValueChange={setProductFilter}>
+                      <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-product">
+                        <SelectValue placeholder="제품" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>전체 제품</SelectItem>
+                        {(summary?.products ?? []).map((p) => (
+                          <SelectItem key={p} value={p}>{p}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
                     <Select value={regionFilter} onValueChange={setRegionFilter}>
                       <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-region">
                         <SelectValue placeholder="이동지역" />
@@ -148,6 +162,7 @@ export default function Dashboard() {
                   <PersonGrid
                     week={selectedWeek}
                     status={statusFilter !== ALL ? statusFilter : undefined}
+                    product={productFilter !== ALL ? productFilter : undefined}
                     region={regionFilter !== ALL ? regionFilter : undefined}
                     hasFilter={hasFilter}
                     onResetFilters={resetFilters}

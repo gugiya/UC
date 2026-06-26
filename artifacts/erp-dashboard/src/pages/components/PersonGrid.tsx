@@ -14,6 +14,7 @@ import ProjectSheet from "./ProjectSheet";
 interface PersonGridProps {
   week: string;
   status?: string;
+  product?: string;
   region?: string;
   hasFilter?: boolean;
   onResetFilters?: () => void;
@@ -29,10 +30,11 @@ const STATUS_STYLES: Record<string, string> = {
 
 const STATUS_ORDER = ["대기", "진행", "완료", "지연", "보류"] as const;
 
-export default function PersonGrid({ week, status, region, hasFilter = false, onResetFilters }: PersonGridProps) {
+export default function PersonGrid({ week, status, product, region, hasFilter = false, onResetFilters }: PersonGridProps) {
   const params = {
     week,
     ...(status ? { status } : {}),
+    ...(product ? { product } : {}),
     ...(region ? { region } : {}),
   };
 
