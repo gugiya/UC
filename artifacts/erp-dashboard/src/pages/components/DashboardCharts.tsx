@@ -187,13 +187,18 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     }));
   }, [trend]);
 
-  // 담당자별 주차 추이: 담당자마다 주차별 전체/진행/완료 시리즈
+  // 데이터가 있는 상태(키)만 라인으로 표기 (모든 주차에서 0이면 숨김)
+  const trendActiveKeys = useMemo(
+    () => (["진행", "완료", "지연"] as const).filter((k) => trendData.some((d) => d[k] > 0)),
+    [trendData],
+  );
+
+  // 담당자별 주차 추이: 담당자마다 주차별 전체/진행/완료 시리즈 (값이 있는 상태만)
   const personTrends = useMemo(() => {
     if (!trend || trend.length === 0) return [];
     const names = trend[0].persons.map((p) => p.name);
-    return names.map((name) => ({
-      name,
-      data: trend.map((t) => {
+    return names.map((name) => {
+      const data = trend.map((t) => {
         const pw = t.persons.find((p) => p.name === name);
         return {
           week: t.week.replace(/^\d{4}년\s*/, ""),
@@ -201,8 +206,10 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
           진행: pw?.statusCounts["진행"] ?? 0,
           완료: pw?.statusCounts["완료"] ?? 0,
         };
-      }),
-    }));
+      });
+      const activeKeys = (["진행", "완료"] as const).filter((k) => data.some((d) => d[k] > 0));
+      return { name, data, activeKeys };
+    });
   }, [trend]);
 
   // 담당자별 이동지역: 지역별 누적 막대 (total = 막대 위 총 건수 표기용)
@@ -521,7 +528,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-base">주차별 구축 추이</CardTitle>
-            <CardDescription>주차가 지나며 전체/진행/완료/지연 건수 변화</CardDescription>
+            <CardDescription>주차가 지나며 상태별 건수 변화 (데이터가 있는 항목만 표기)</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
@@ -540,9 +547,9 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <ChartLegend content={<ChartLegendContent />} />
                 <Line type="monotone" dataKey="전체" stroke="#0f172a" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="진행" stroke={STATUS_COLORS["진행"]} strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="완료" stroke={STATUS_COLORS["완료"]} strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="지연" stroke={STATUS_COLORS["지연"]} strokeWidth={2} dot={{ r: 3 }} />
+                {trendActiveKeys.map((k) => (
+                  <Line key={k} type="monotone" dataKey={k} stroke={STATUS_COLORS[k]} strokeWidth={2} dot={{ r: 3 }} />
+                ))}
               </LineChart>
             </ChartContainer>
           </CardContent>
@@ -573,8 +580,9 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                         <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} width={28} />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <Line type="monotone" dataKey="전체" stroke="#0f172a" strokeWidth={2} dot={{ r: 2.5 }} />
-                        <Line type="monotone" dataKey="진행" stroke={STATUS_COLORS["진행"]} strokeWidth={2} dot={{ r: 2.5 }} />
-                        <Line type="monotone" dataKey="완료" stroke={STATUS_COLORS["완료"]} strokeWidth={2} dot={{ r: 2.5 }} />
+                        {pt.activeKeys.map((k) => (
+                          <Line key={k} type="monotone" dataKey={k} stroke={STATUS_COLORS[k]} strokeWidth={2} dot={{ r: 2.5 }} />
+                        ))}
                       </LineChart>
                     </ChartContainer>
                   </div>
