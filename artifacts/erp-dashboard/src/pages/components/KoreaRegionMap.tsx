@@ -3,40 +3,52 @@ import { geoMercator, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import type { FeatureCollection, Geometry } from "geojson";
-import topoData from "@/assets/korea-provinces.json";
+import topoData from "@/assets/korea-municipalities.json";
 
 interface KoreaRegionMapProps {
-  data: { region: string; count: number }[];
+  // region = 시도 단축명(예: "경남"), subRegion = 세부 시군구명(예: "사천시")
+  data: { region: string; subRegion: string; count: number }[];
 }
 
-// 시도 전체 명칭 → 데이터의 단축 지역명 매핑
-const PROVINCE_TO_SHORT: Record<string, string> = {
-  서울특별시: "서울",
-  부산광역시: "부산",
-  대구광역시: "대구",
-  인천광역시: "인천",
-  광주광역시: "광주",
-  대전광역시: "대전",
-  울산광역시: "울산",
-  세종특별자치시: "세종",
-  경기도: "경기",
-  강원도: "강원",
-  강원특별자치도: "강원",
-  충청북도: "충북",
-  충청남도: "충남",
-  전라북도: "전북",
-  전북특별자치도: "전북",
-  전라남도: "전남",
-  경상북도: "경북",
-  경상남도: "경남",
-  제주특별자치도: "제주",
-  제주도: "제주",
+// 시군구 코드 앞 2자리 → 시도 단축명
+const CODE_PREFIX_TO_SHORT: Record<string, string> = {
+  "11": "서울",
+  "21": "부산",
+  "22": "대구",
+  "23": "인천",
+  "24": "광주",
+  "25": "대전",
+  "26": "울산",
+  "29": "세종",
+  "31": "경기",
+  "32": "강원",
+  "33": "충북",
+  "34": "충남",
+  "35": "전북",
+  "36": "전남",
+  "37": "경북",
+  "38": "경남",
+  "39": "제주",
 };
 
-const WIDTH = 480;
-const HEIGHT = 560;
+// 통합시는 "창원시의창구"처럼 구 단위로 쪼개져 있으므로 부모 "시"로 정규화
+// (광역시 구 "해운대구"·"종로구"는 앞에 "시"가 없어 그대로 유지)
+function normalizeMuni(name: string): string {
+  const m = name.match(/^(.+?시)(.+구)$/);
+  return m ? m[1] : name;
+}
 
-// 건수 0 = 연한 회색, 건수 많을수록 진한 브랜드 블루로 보간
+// 매칭 키: 시도|시군구(접미사 제거). AT 데이터가 "순천"처럼 시/군/구를
+// 생략하는 경우가 있어 양쪽 모두 접미사를 떼어 비교한다.
+function matchKey(region: string, muni: string): string {
+  const base = normalizeMuni(muni).replace(/(특별자치시|시|군|구)$/, "");
+  return `${region}|${base}`;
+}
+
+const WIDTH = 480;
+const HEIGHT = 600;
+
+// 건수 0 = 연한 회색, 많을수록 진한 브랜드 블루로 보간
 function colorFor(count: number, max: number): string {
   if (count <= 0 || max <= 0) return "#eef2f7";
   const t = Math.sqrt(count / max); // 작은 값도 구분되도록 sqrt 스케일
@@ -47,38 +59,70 @@ function colorFor(count: number, max: number): string {
 }
 
 export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
-  const countByShort = useMemo(() => {
+  // 데이터: "시도|시군구(접미사 제거)" 키별 건수
+  const countByKey = useMemo(() => {
     const m = new Map<string, number>();
-    for (const d of data) m.set(d.region, (m.get(d.region) ?? 0) + d.count);
+    for (const d of data) {
+      const key = matchKey(d.region, d.subRegion);
+      m.set(key, (m.get(key) ?? 0) + d.count);
+    }
     return m;
   }, [data]);
 
   const maxCount = useMemo(
-    () => data.reduce((mx, d) => Math.max(mx, d.count), 0),
-    [data]
+    () => Math.max(0, ...[...countByKey.values()]),
+    [countByKey]
   );
-
-  // 시도(17개) 단위로 매핑되지 않아 지도에 표기되지 않는 지역 (합계 불일치 방지용 안내)
-  const unmapped = useMemo(() => {
-    const mapped = new Set(Object.values(PROVINCE_TO_SHORT));
-    return data.filter((d) => d.count > 0 && !mapped.has(d.region));
-  }, [data]);
 
   const { geographies, pathGen } = useMemo(() => {
     const topo = topoData as unknown as Topology;
     const objKey = Object.keys(topo.objects)[0];
     const fc = feature(topo, topo.objects[objKey]) as unknown as FeatureCollection<
       Geometry,
-      { name: string }
+      { name: string; code: string }
     >;
     const projection = geoMercator().fitSize([WIDTH, HEIGHT], fc);
     const pathGen = geoPath(projection);
     return { geographies: fc.features, pathGen };
   }, []);
 
-  const [hover, setHover] = useState<{ x: number; y: number; name: string; count: number } | null>(
-    null
-  );
+  // 폴리곤별 경로/센트로이드/시도/시군구를 1회만 계산 (hover마다 geoPath 재계산 방지)
+  const shapes = useMemo(() => {
+    return geographies.map((geo) => {
+      const short = CODE_PREFIX_TO_SHORT[geo.properties.code?.slice(0, 2)] ?? "";
+      const muni = normalizeMuni(geo.properties.name);
+      return {
+        key: matchKey(short, geo.properties.name),
+        short,
+        muni,
+        label: short ? `${short} ${muni}` : muni,
+        d: pathGen(geo) ?? undefined,
+        centroid: pathGen.centroid(geo),
+      };
+    });
+  }, [geographies, pathGen]);
+
+  // 지도 폴리곤이 커버하는 매칭 키 집합 (미표기 지역 산출용)
+  const mappedKeys = useMemo(() => new Set(shapes.map((s) => s.key)), [shapes]);
+
+  // 시군구로 매칭되지 않아 지도에 표기되지 않는 지역 (차트-지도 합계 불일치 방지)
+  const unmapped = useMemo(() => {
+    const agg = new Map<string, number>();
+    for (const d of data) {
+      if (d.count <= 0) continue;
+      if (mappedKeys.has(matchKey(d.region, d.subRegion))) continue;
+      const label = `${d.region} ${d.subRegion}`.trim();
+      agg.set(label, (agg.get(label) ?? 0) + d.count);
+    }
+    return [...agg.entries()].sort((a, b) => b[1] - a[1]);
+  }, [data, mappedKeys]);
+
+  const [hover, setHover] = useState<{
+    x: number;
+    y: number;
+    name: string;
+    count: number;
+  } | null>(null);
 
   return (
     <div className="relative w-full flex justify-center">
@@ -86,39 +130,29 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="w-full max-w-[460px] h-auto"
         role="img"
-        aria-label="이동지역 전국 분포 지도"
+        aria-label="이동 세부지역 전국 분포 지도"
       >
-        {geographies.map((geo, i) => {
-          const fullName = geo.properties.name;
-          const short = PROVINCE_TO_SHORT[fullName] ?? fullName;
-          const count = countByShort.get(short) ?? 0;
-          const centroid = pathGen.centroid(geo);
+        {shapes.map((s, i) => {
+          const count = countByKey.get(s.key) ?? 0;
+          const centroid = s.centroid;
           return (
             <g key={i}>
               <path
-                d={pathGen(geo) ?? undefined}
+                d={s.d}
                 fill={colorFor(count, maxCount)}
                 stroke="#ffffff"
-                strokeWidth={0.8}
+                strokeWidth={0.5}
                 className="transition-opacity hover:opacity-80 cursor-default"
                 onMouseEnter={(e) =>
                   setHover({
                     x: e.nativeEvent.offsetX,
                     y: e.nativeEvent.offsetY,
-                    name: short,
-                    count,
-                  })
-                }
-                onMouseMove={(e) =>
-                  setHover({
-                    x: e.nativeEvent.offsetX,
-                    y: e.nativeEvent.offsetY,
-                    name: short,
+                    name: s.label,
                     count,
                   })
                 }
                 onMouseLeave={() => setHover(null)}
-                data-testid={`region-map-${short}`}
+                data-testid={`region-map-${s.short}-${s.muni}`}
               />
               {count > 0 && Number.isFinite(centroid[0]) && (
                 <text
@@ -126,7 +160,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
                   y={centroid[1]}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize={10}
+                  fontSize={9}
                   fontWeight={700}
                   fill={count / (maxCount || 1) > 0.5 ? "#ffffff" : "#1e3a8a"}
                   style={{ pointerEvents: "none" }}
@@ -152,8 +186,8 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
       )}
 
       {unmapped.length > 0 && (
-        <div className="absolute bottom-0 left-0 right-0 mx-auto w-fit rounded-md bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
-          지도 미표기: {unmapped.map((u) => `${u.region} ${u.count}`).join(", ")}
+        <div className="absolute bottom-0 left-0 right-0 mx-auto w-fit max-w-full rounded-md bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
+          지도 미표기: {unmapped.map(([label, c]) => `${label} ${c}`).join(", ")}
         </div>
       )}
     </div>

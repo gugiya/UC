@@ -1,13 +1,21 @@
 ---
-name: 한국 시도 분포 지도(choropleth) 구현
-description: 이동지역별 전국 분포 지도를 그릴 때 쓴 라이브러리 선택과 데이터 매핑 방식
+name: 한국 시군구 분포 지도(choropleth) 구현
+description: 이동 세부지역 전국 분포 지도를 시군구 단위로 그릴 때 쓴 라이브러리/데이터/매칭 방식
 ---
 
-이동지역별 그래프 탭에 전국 시도 단위 choropleth 지도를 추가했다.
+이동지역별 그래프 탭에 시군구(250개) 단위 choropleth 지도를 그리고, 시도 막대그래프와 한 화면에 나란히(grid lg:grid-cols-2) 표시한다.
 
-**라이브러리 선택:** `react-simple-maps`(피어 React 18) 대신 순수 JS인 `d3-geo`(geoMercator+geoPath)와 `topojson-client`(feature)로 직접 SVG <path>를 렌더링했다.
-**Why:** 이 프로젝트 React가 19.1.0이라 react-simple-maps의 피어 의존성과 충돌한다. d3-geo/topojson-client는 React 비의존이라 버전 충돌이 없다.
-**How to apply:** React 19 환경에서 지도/시각화에 React 래퍼 라이브러리를 넣기 전에 피어 React 버전부터 확인. 충돌 시 순수 d3 + 직접 SVG 렌더가 안전.
+**라이브러리 선택:** `react-simple-maps`(피어 React 18) 대신 순수 JS인 `d3-geo`(geoMercator+geoPath)와 `topojson-client`(feature)로 직접 SVG <path>를 렌더링.
+**Why:** 이 프로젝트 React가 19라 react-simple-maps 피어 의존성과 충돌. d3-geo/topojson-client는 React 비의존.
+**How to apply:** React 19 환경에서 지도 라이브러리 넣기 전 피어 React 버전 확인. 충돌 시 순수 d3 + 직접 SVG가 안전.
 
-**지도 데이터:** 시도 17개 TopoJSON(southkorea-maps의 skorea-provinces-2018-topo-simple)을 `src/assets/korea-provinces.json`에 번들. 속성 `name`이 정식명칭(예 "경상남도").
-**매핑:** 데이터의 region은 단축 광역명(예 "경남", `extractRegion()` 결과)이므로, 정식명칭→단축명 사전(PROVINCE_TO_SHORT)으로 매칭. 강원특별자치도/전북특별자치도/제주도 등 변형 명칭도 사전에 포함. 17개 시도로 매핑 안 되는 값은 "지도 미표기" 안내로 노출(차트-지도 합계 불일치 방지). 타입은 @types/geojson + @types/topojson-specification 필요.
+**지도 데이터:** southkorea-maps의 `skorea-municipalities-2018-topo-simple`(250개 시군구)을 `src/assets/korea-municipalities.json`에 번들. 속성은 `name`(시군구명)과 `code`(5자리). 코드 앞 2자리 = 시도(11서울 21부산 22대구 23인천 24광주 25대전 26울산 29세종 31경기 32강원 33충북 34충남 35전북 36전남 37경북 38경남 39제주).
+
+**시군구 매칭(중요):** 매칭키 = `시도|시군구base`. 두 가지 정규화를 모두 거쳐야 데이터와 폴리곤이 일치한다.
+1. 통합시는 topojson에서 구 단위로 쪼개짐("창원시의창구","포항시남구"). 정규식 `/^(.+?시)(.+구)$/`로 부모 "시"로 정규화(광역시 구 "해운대구"는 앞에 시가 없어 그대로 유지).
+2. AT 데이터가 "전남 순천"처럼 시/군/구 접미사를 생략하는 경우가 있어, 양쪽 모두 `(특별자치시|시|군|구)$` 접미사를 떼고 비교.
+17개 시군구로 매칭 안 되는 값은 "지도 미표기" 안내로 노출(차트-지도 합계 불일치 방지).
+
+**데이터 출처:** 지도는 `useGetProjects(week)`(person 미지정=전체)로 받은 프로젝트의 `regionFull`(AT "/" 뒷부분) 마지막 토큰을 시군구로 집계. 시도 막대는 기존대로 by-person topRegions(시도 단위). region이 있으면 regionFull도 항상 존재(같은 raw에서 추출)하므로 두 합계는 구조적으로 일치.
+
+**성능:** 폴리곤 경로(pathGen(geo))·centroid는 useMemo로 1회만 계산하고, hover는 onMouseEnter/Leave만(onMouseMove 제거)으로 250개 geoPath 매 프레임 재계산을 방지.

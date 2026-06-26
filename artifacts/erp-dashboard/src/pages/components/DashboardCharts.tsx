@@ -6,6 +6,8 @@ import {
   getGetByPersonQueryKey,
   useGetWeeklyTrend,
   getGetWeeklyTrendQueryKey,
+  useGetProjects,
+  getGetProjectsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +33,7 @@ import {
   Line,
   LineChart,
 } from "recharts";
-import { Activity, MapPin, Users, Gauge, TrendingUp, BarChart3, Map as MapIcon } from "lucide-react";
+import { Activity, MapPin, Users, Gauge, TrendingUp } from "lucide-react";
 import KoreaRegionMap from "./KoreaRegionMap";
 
 interface DashboardChartsProps {
@@ -78,6 +80,12 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     query: { queryKey: getGetWeeklyTrendQueryKey() },
   });
 
+  // 세부지역(시군구) 지도용: 해당 주차 전체 프로젝트
+  const { data: projects } = useGetProjects(
+    { week },
+    { query: { enabled: !!week, queryKey: getGetProjectsQueryKey({ week }) } }
+  );
+
   // 구축상태별: 전체 상태 분포 (도넛)
   const statusPieData = useMemo(() => {
     if (!summary) return [];
@@ -115,6 +123,24 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       .map(([region, count]) => ({ region, count }))
       .sort((a, b) => b.count - a.count);
   }, [persons]);
+
+  // 이동 세부지역(시군구) 분포: 프로젝트의 regionFull "/" 뒷부분 마지막 토큰을 시군구로 사용
+  const regionDetailData = useMemo(() => {
+    if (!projects) return [];
+    const m = new Map<string, { region: string; subRegion: string; count: number }>();
+    for (const p of projects) {
+      const full = (p.regionFull ?? "").trim();
+      if (!full) continue;
+      const sub = full.split(/\s+/).pop() ?? "";
+      if (!sub) continue;
+      const region = (p.region ?? "").trim();
+      const key = `${region}|${sub}`;
+      const cur = m.get(key);
+      if (cur) cur.count += 1;
+      else m.set(key, { region, subRegion: sub, count: 1 });
+    }
+    return [...m.values()];
+  }, [projects]);
 
   // 담당자별: 진행률
   const personData = useMemo(() => {
@@ -175,8 +201,6 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
 
     return { personRegionData, regionKeys, regionChartConfig };
   }, [persons]);
-
-  const [regionView, setRegionView] = useState<"chart" | "map">("chart");
 
   const isLoading = summaryLoading || personsLoading;
 
@@ -278,44 +302,15 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         </div>
       </TabsContent>
 
-      {/* 이동지역별 */}
+      {/* 이동지역별 — 그래프(시도)와 세부지역 지도(시군구)를 한 화면에 함께 표시 */}
       <TabsContent value="region" className="mt-0">
-        <Card className="border-border">
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle className="text-base">이동지역별 프로젝트 건수</CardTitle>
-                <CardDescription>전체 담당자 기준 지역별 합계</CardDescription>
-              </div>
-              {/* 그래프 / 지도 전환 토글 */}
-              <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
-                <button
-                  onClick={() => setRegionView("chart")}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    regionView === "chart"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  data-testid="button-region-view-chart"
-                >
-                  <BarChart3 size={14} /> 그래프
-                </button>
-                <button
-                  onClick={() => setRegionView("map")}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    regionView === "map"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  data-testid="button-region-view-map"
-                >
-                  <MapIcon size={14} /> 지도
-                </button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {regionView === "chart" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-base">이동지역별 프로젝트 건수</CardTitle>
+              <CardDescription>전체 담당자 기준 시도별 합계</CardDescription>
+            </CardHeader>
+            <CardContent>
               <ChartContainer
                 config={{ count: { label: "건수", color: "#3b82f6" } }}
                 className="w-full"
@@ -342,19 +337,30 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   </Bar>
                 </BarChart>
               </ChartContainer>
-            ) : (
+            </CardContent>
+          </Card>
+
+          <Card className="border-border">
+            <CardHeader>
+              <CardTitle className="text-base">세부지역 전국 분포</CardTitle>
+              <CardDescription>시군구 단위 이동 건수 분포</CardDescription>
+            </CardHeader>
+            <CardContent>
               <div className="flex flex-col items-center gap-4 py-2">
-                <KoreaRegionMap data={regionData} />
+                <KoreaRegionMap data={regionDetailData} />
                 {/* 범례 */}
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span>적음</span>
-                  <span className="h-2.5 w-32 rounded-full" style={{ background: "linear-gradient(to right, #eef2f7, #dbeafe, #1d4ed8)" }} />
+                  <span
+                    className="h-2.5 w-32 rounded-full"
+                    style={{ background: "linear-gradient(to right, #eef2f7, #dbeafe, #1d4ed8)" }}
+                  />
                   <span>많음</span>
                 </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </TabsContent>
 
       {/* 담당자별 */}
