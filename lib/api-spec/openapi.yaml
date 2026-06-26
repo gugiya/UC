@@ -382,11 +382,14 @@ components:
       required:
         - name
         - total
+        - statusCounts
       properties:
         name:
           type: string
         total:
           type: integer
+        statusCounts:
+          $ref: "#/components/schemas/StatusCounts"
 
     RegionCount:
       type: object

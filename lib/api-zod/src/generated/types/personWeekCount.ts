@@ -5,8 +5,10 @@
  * ERP 구축현황 대시보드 API
  * OpenAPI spec version: 0.1.0
  */
+import type { StatusCounts } from './statusCounts';
 
 export interface PersonWeekCount {
   name: string;
   total: number;
+  statusCounts: StatusCounts;
 }

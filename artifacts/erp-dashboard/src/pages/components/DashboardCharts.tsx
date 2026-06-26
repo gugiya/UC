@@ -187,16 +187,21 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     }));
   }, [trend]);
 
-  // 담당자별 주차 추이: 담당자마다 주차별 전체 건수 시리즈
+  // 담당자별 주차 추이: 담당자마다 주차별 전체/진행/완료 시리즈
   const personTrends = useMemo(() => {
     if (!trend || trend.length === 0) return [];
     const names = trend[0].persons.map((p) => p.name);
     return names.map((name) => ({
       name,
-      data: trend.map((t) => ({
-        week: t.week.replace(/^\d{4}년\s*/, ""),
-        건수: t.persons.find((p) => p.name === name)?.total ?? 0,
-      })),
+      data: trend.map((t) => {
+        const pw = t.persons.find((p) => p.name === name);
+        return {
+          week: t.week.replace(/^\d{4}년\s*/, ""),
+          전체: pw?.total ?? 0,
+          진행: pw?.statusCounts["진행"] ?? 0,
+          완료: pw?.statusCounts["완료"] ?? 0,
+        };
+      }),
     }));
   }, [trend]);
 
@@ -547,7 +552,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
           <Card className="mt-6 border-border">
             <CardHeader>
               <CardTitle className="text-base">담당자별 주차 추이</CardTitle>
-              <CardDescription>담당자별 전체 담당 건수의 주차별 변화</CardDescription>
+              <CardDescription>담당자별 전체/진행/완료 건수의 주차별 변화</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -555,15 +560,21 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   <div key={pt.name} className="rounded-lg border border-border/60 p-3">
                     <div className="mb-1 text-sm font-semibold text-foreground">{pt.name}</div>
                     <ChartContainer
-                      config={{ 건수: { label: "건수", color: "#2563eb" } }}
-                      className="h-[140px] w-full"
+                      config={{
+                        전체: { label: "전체", color: "#0f172a" },
+                        진행: { label: "진행", color: STATUS_COLORS["진행"] },
+                        완료: { label: "완료", color: STATUS_COLORS["완료"] },
+                      }}
+                      className="h-[150px] w-full"
                     >
                       <LineChart data={pt.data} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" />
                         <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={6} fontSize={11} />
                         <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} width={28} />
                         <ChartTooltip content={<ChartTooltipContent />} />
-                        <Line type="monotone" dataKey="건수" stroke="#2563eb" strokeWidth={2} dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="전체" stroke="#0f172a" strokeWidth={2} dot={{ r: 2.5 }} />
+                        <Line type="monotone" dataKey="진행" stroke={STATUS_COLORS["진행"]} strokeWidth={2} dot={{ r: 2.5 }} />
+                        <Line type="monotone" dataKey="완료" stroke={STATUS_COLORS["완료"]} strokeWidth={2} dot={{ r: 2.5 }} />
                       </LineChart>
                     </ChartContainer>
                   </div>

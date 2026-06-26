@@ -315,19 +315,27 @@ router.get("/dashboard/weekly-trend", async (req, res) => {
     const result = weeks.map((week) => {
       const weekProjects = projects.filter((p) => p.week === week);
       const statusCounts = { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
-      const personTotals = new Map<string, number>();
+      const personStatus = new Map<string, { 대기: number; 진행: number; 완료: number; 지연: number; 보류: number }>();
       for (const p of weekProjects) {
         if (p.status in statusCounts) {
           statusCounts[p.status as keyof typeof statusCounts]++;
         }
         if (p.person) {
-          personTotals.set(p.person, (personTotals.get(p.person) ?? 0) + 1);
+          let sc = personStatus.get(p.person);
+          if (!sc) {
+            sc = { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
+            personStatus.set(p.person, sc);
+          }
+          if (p.status in sc) {
+            sc[p.status as keyof typeof sc]++;
+          }
         }
       }
-      const persons = allPersons.map((name) => ({
-        name,
-        total: personTotals.get(name) ?? 0,
-      }));
+      const persons = allPersons.map((name) => {
+        const sc = personStatus.get(name) ?? { 대기: 0, 진행: 0, 완료: 0, 지연: 0, 보류: 0 };
+        const total = sc.대기 + sc.진행 + sc.완료 + sc.지연 + sc.보류;
+        return { name, total, statusCounts: sc };
+      });
       return { week, total: weekProjects.length, statusCounts, persons };
     });
 

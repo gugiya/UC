@@ -57,6 +57,7 @@ export interface PersonStat {
 export interface PersonWeekCount {
   name: string;
   total: number;
+  statusCounts: StatusCounts;
 }
 
 export interface WeeklyTrendPoint {
