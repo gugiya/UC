@@ -77,10 +77,15 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
   const { geographies, pathGen } = useMemo(() => {
     const topo = topoData as unknown as Topology;
     const objKey = Object.keys(topo.objects)[0];
-    const fc = feature(topo, topo.objects[objKey]) as unknown as FeatureCollection<
+    const fcRaw = feature(topo, topo.objects[objKey]) as unknown as FeatureCollection<
       Geometry,
       { name: string; code: string }
     >;
+    // 울릉군(울릉도)은 본토에서 멀리 떨어져 있어 제외 → 본토 기준으로 더 크게 표시
+    const fc: typeof fcRaw = {
+      ...fcRaw,
+      features: fcRaw.features.filter((g) => g.properties.name !== "울릉군"),
+    };
     const projection = geoMercator().fitSize([WIDTH, HEIGHT], fc);
     const pathGen = geoPath(projection);
     return { geographies: fc.features, pathGen };
@@ -128,7 +133,7 @@ export default function KoreaRegionMap({ data }: KoreaRegionMapProps) {
     <div className="relative w-full flex justify-center">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full max-w-[620px] h-auto"
+        className="w-full max-w-[760px] h-auto"
         role="img"
         aria-label="이동 세부지역 전국 분포 지도"
       >
