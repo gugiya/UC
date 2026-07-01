@@ -563,11 +563,9 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                     }}
                   />
                   <ChartLegend content={<ChartLegendContent />} />
-                  {ctKeys.map((t, i) => (
-                    <Bar key={t} dataKey={t} stackId="a" fill={ctConfig[t].color as string} radius={i === ctKeys.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}>
-                      {i === ctKeys.length - 1 && (
-                        <LabelList dataKey="total" position="top" fontSize={12} fontWeight={700} />
-                      )}
+                  {ctKeys.map((t) => (
+                    <Bar key={t} dataKey={t} fill={ctConfig[t].color as string} radius={[3, 3, 0, 0]}>
+                      <LabelList dataKey={t} position="top" fontSize={11} fontWeight={600} />
                     </Bar>
                   ))}
                 </BarChart>
