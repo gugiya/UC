@@ -8,6 +8,7 @@
 
 export * from './adminAccessInput';
 export * from './adminAccessResult';
+export * from './constructionTypeCount';
 export * from './dashboardSummary';
 export * from './error';
 export * from './getByPersonParams';

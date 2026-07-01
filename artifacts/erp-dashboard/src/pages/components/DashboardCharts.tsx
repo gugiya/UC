@@ -248,6 +248,31 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     return { personRegionData, regionKeys, regionChartConfig };
   }, [persons]);
 
+  // 담당자별 구축방식 비교: 구축구분별 누적 막대
+  const { ctData, ctKeys, ctConfig } = useMemo(() => {
+    if (!persons) return { ctData: [], ctKeys: [] as string[], ctConfig: {} as ChartConfig };
+
+    const CT_COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#0ea5e9", "#a855f7"];
+    const totals = new Map<string, number>();
+    for (const p of persons) {
+      for (const ct of p.constructionTypes ?? []) {
+        totals.set(ct.type, (totals.get(ct.type) ?? 0) + ct.count);
+      }
+    }
+    const ctKeys = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+    const ctConfig: ChartConfig = {};
+    ctKeys.forEach((t, i) => {
+      ctConfig[t] = { label: t, color: CT_COLORS[i % CT_COLORS.length] };
+    });
+    const ctData = persons.map((p) => {
+      const row: Record<string, string | number> = { name: p.name, total: p.total };
+      for (const k of ctKeys) row[k] = 0;
+      for (const ct of p.constructionTypes ?? []) row[ct.type] = ct.count;
+      return row;
+    });
+    return { ctData, ctKeys, ctConfig };
+  }, [persons]);
+
   const isLoading = summaryLoading || personsLoading;
 
   if (isLoading || !summary || !persons) {
@@ -502,6 +527,54 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
             </CardContent>
           </Card>
         </div>
+
+        {/* 담당자별 구축방식 비교 */}
+        {ctKeys.length > 0 && (
+          <Card className="mt-6 border-border">
+            <CardHeader>
+              <CardTitle className="text-base">담당자별 구축방식 비교</CardTitle>
+              <CardDescription>구축구분별 건수 누적 비교</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={ctConfig} className="max-h-[320px] w-full">
+                <BarChart data={ctData} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                  <ChartTooltip
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      const items = payload
+                        .filter((p) => typeof p.value === "number" && p.value > 0)
+                        .sort((a, b) => (b.value as number) - (a.value as number));
+                      if (!items.length) return null;
+                      return (
+                        <div className="grid min-w-[8rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+                          <div className="font-medium">{label}</div>
+                          {items.map((it) => (
+                            <div key={String(it.dataKey)} className="flex items-center gap-2">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ background: it.color }} />
+                              <span className="text-muted-foreground">{it.name}</span>
+                              <span className="ml-auto font-mono font-medium tabular-nums text-foreground">{it.value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }}
+                  />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {ctKeys.map((t, i) => (
+                    <Bar key={t} dataKey={t} stackId="a" fill={ctConfig[t].color as string} radius={i === ctKeys.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}>
+                      {i === ctKeys.length - 1 && (
+                        <LabelList dataKey="total" position="top" fontSize={12} fontWeight={700} />
+                      )}
+                    </Bar>
+                  ))}
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        )}
       </TabsContent>
 
       {/* 공수분석 */}

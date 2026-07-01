@@ -39,6 +39,11 @@ export interface RegionCount {
   count: number;
 }
 
+export interface ConstructionTypeCount {
+  type: string;
+  count: number;
+}
+
 export interface PersonStat {
   name: string;
   total: number;
@@ -52,6 +57,8 @@ export interface PersonStat {
   totalContractedHours: number;
   /** 투입공수 합계 */
   totalInvestedHours: number;
+  /** 구축방식별 건수 */
+  constructionTypes?: ConstructionTypeCount[];
 }
 
 export interface PersonWeekCount {

@@ -356,6 +356,22 @@ components:
         totalInvestedHours:
           type: number
           description: 투입공수 합계
+        constructionTypes:
+          type: array
+          description: 구축방식별 건수
+          items:
+            $ref: "#/components/schemas/ConstructionTypeCount"
+
+    ConstructionTypeCount:
+      type: object
+      required:
+        - type
+        - count
+      properties:
+        type:
+          type: string
+        count:
+          type: integer
 
     WeeklyTrendPoint:
       type: object

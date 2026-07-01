@@ -208,6 +208,16 @@ router.get("/dashboard/by-person", async (req, res) => {
 
       const regionCount = myProjects.filter((p) => p.region).length;
 
+      const ctMap = new Map<string, number>();
+      for (const p of myProjects) {
+        if (p.constructionType) {
+          ctMap.set(p.constructionType, (ctMap.get(p.constructionType) ?? 0) + 1);
+        }
+      }
+      const constructionTypes = [...ctMap.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([type, count]) => ({ type, count }));
+
       return {
         name,
         total: myProjects.length,
@@ -217,6 +227,7 @@ router.get("/dashboard/by-person", async (req, res) => {
         topRegions,
         totalContractedHours: Math.round(totalContracted * 10) / 10,
         totalInvestedHours: Math.round(totalInvested * 10) / 10,
+        constructionTypes,
       };
     });
 

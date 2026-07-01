@@ -70,7 +70,11 @@ export const GetByPersonResponseItem = zod.object({
   "count": zod.number()
 })),
   "totalContractedHours": zod.number().describe('표준공수 합계'),
-  "totalInvestedHours": zod.number().describe('투입공수 합계')
+  "totalInvestedHours": zod.number().describe('투입공수 합계'),
+  "constructionTypes": zod.array(zod.object({
+  "type": zod.string(),
+  "count": zod.number()
+})).optional().describe('구축방식별 건수')
 })
 export const GetByPersonResponse = zod.array(GetByPersonResponseItem)
 

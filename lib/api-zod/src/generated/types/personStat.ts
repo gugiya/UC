@@ -5,6 +5,7 @@
  * ERP 구축현황 대시보드 API
  * OpenAPI spec version: 0.1.0
  */
+import type { ConstructionTypeCount } from './constructionTypeCount';
 import type { RegionCount } from './regionCount';
 import type { StatusCounts } from './statusCounts';
 
@@ -21,4 +22,6 @@ export interface PersonStat {
   totalContractedHours: number;
   /** 투입공수 합계 */
   totalInvestedHours: number;
+  /** 구축방식별 건수 */
+  constructionTypes?: ConstructionTypeCount[];
 }
