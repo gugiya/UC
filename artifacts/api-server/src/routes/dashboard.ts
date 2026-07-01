@@ -86,7 +86,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
     const connectors = new ReplitConnectors();
     const res = await connectors.proxy(
       "google-sheet",
-      `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:BZ500")}`,
+      `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:BZ2000")}`,
       { method: "GET" }
     );
     const data = (await res.json()) as SheetValuesResponse;
