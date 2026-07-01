@@ -160,27 +160,26 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
   // 담당자별: 진행률
   const personData = useMemo(() => {
     if (!persons) return [];
-    return persons.map((p) => ({
-      name: p.name,
-      progressRate: p.progressRate,
-    }));
-  }, [persons]);
-
-  // 공수분석: 담당자별 표준공수 vs 투입공수 + 계약건 vs 투입+대기 건
-  const hoursData = useMemo(() => {
-    if (!persons) return [];
     return persons.map((p) => {
       const sc = p.statusCounts as unknown as Record<string, number>;
-      const 계약건 = Object.values(sc).reduce((a, b) => a + b, 0);
-      const 투입대기 = (sc["진행"] ?? 0) + (sc["대기"] ?? 0);
+      const total = Object.values(sc).reduce((a, b) => a + b, 0);
+      const contractRate = total > 0 ? Math.round(((sc["진행"] ?? 0) / total) * 100) : 0;
       return {
         name: p.name,
-        표준공수: p.totalContractedHours,
-        투입공수: p.totalInvestedHours,
-        계약건,
-        "투입+대기": 투입대기,
+        "표준공수 대비 진행률": p.progressRate,
+        "계약 대비 진행률": contractRate,
       };
     });
+  }, [persons]);
+
+  // 공수분석: 담당자별 표준공수 vs 투입공수
+  const hoursData = useMemo(() => {
+    if (!persons) return [];
+    return persons.map((p) => ({
+      name: p.name,
+      표준공수: p.totalContractedHours,
+      투입공수: p.totalInvestedHours,
+    }));
   }, [persons]);
 
   // 주차별 추이: 주차별 전체/상태별 건수
@@ -475,21 +474,28 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
 
           <Card className="border-border">
             <CardHeader>
-              <CardTitle className="text-base">담당자별 진행률</CardTitle>
-              <CardDescription>표준공수 대비 진행률 (%)</CardDescription>
+              <CardTitle className="text-base">담당자별 진행률 비교</CardTitle>
+              <CardDescription>표준공수 대비 진행률 vs 계약 대비 진행률 (%)</CardDescription>
             </CardHeader>
             <CardContent>
               <ChartContainer
-                config={{ progressRate: { label: "진행률", color: "#22c55e" } }}
+                config={{
+                  "표준공수 대비 진행률": { label: "표준공수 대비 진행률", color: "#22c55e" },
+                  "계약 대비 진행률": { label: "계약 대비 진행률", color: "#3b82f6" },
+                }}
                 className="max-h-[320px] w-full"
               >
-                <BarChart data={personData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                <BarChart data={personData} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
                   <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                   <YAxis tickLine={false} axisLine={false} fontSize={12} domain={[0, 100]} unit="%" />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="progressRate" fill="#22c55e" radius={[4, 4, 0, 0]}>
-                    <LabelList dataKey="progressRate" position="top" fontSize={12} fontWeight={600} formatter={(v: number) => `${v}%`} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar dataKey="표준공수 대비 진행률" fill="#22c55e" radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="표준공수 대비 진행률" position="top" fontSize={11} fontWeight={600} formatter={(v: number) => `${v}%`} />
+                  </Bar>
+                  <Bar dataKey="계약 대비 진행률" fill="#3b82f6" radius={[4, 4, 0, 0]}>
+                    <LabelList dataKey="계약 대비 진행률" position="top" fontSize={11} fontWeight={600} formatter={(v: number) => `${v}%`} />
                   </Bar>
                 </BarChart>
               </ChartContainer>
@@ -503,55 +509,29 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-base">담당자별 공수 분석</CardTitle>
-            <CardDescription>
-              막대: 표준공수 vs 투입공수 (시간, 좌측 축) &nbsp;·&nbsp; 선: 계약건 vs 투입+대기 건 (건수, 우측 축)
-            </CardDescription>
+            <CardDescription>표준공수 대비 투입공수 (시간)</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
               config={{
                 표준공수: { label: "표준공수", color: "#94a3b8" },
                 투입공수: { label: "투입공수", color: "#6366f1" },
-                계약건: { label: "계약건", color: "#0f172a" },
-                "투입+대기": { label: "투입+대기", color: "#f59e0b" },
               }}
-              className="max-h-[380px] w-full"
+              className="max-h-[360px] w-full"
             >
-              <ComposedChart data={hoursData} margin={{ top: 16, right: 40, left: -16, bottom: 0 }}>
+              <BarChart data={hoursData} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
-                <YAxis
-                  yAxisId="hours"
-                  tickLine={false}
-                  axisLine={false}
-                  fontSize={12}
-                  allowDecimals={false}
-                  label={{ value: "시간", angle: -90, position: "insideLeft", offset: 16, fontSize: 11, fill: "#94a3b8" }}
-                />
-                <YAxis
-                  yAxisId="count"
-                  orientation="right"
-                  tickLine={false}
-                  axisLine={false}
-                  fontSize={12}
-                  allowDecimals={false}
-                  label={{ value: "건", angle: 90, position: "insideRight", offset: 16, fontSize: 11, fill: "#64748b" }}
-                />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Bar yAxisId="hours" dataKey="표준공수" fill="#94a3b8" radius={[3, 3, 0, 0]}>
+                <Bar dataKey="표준공수" fill="#94a3b8" radius={[3, 3, 0, 0]}>
                   <LabelList dataKey="표준공수" position="top" fontSize={11} fontWeight={600} />
                 </Bar>
-                <Bar yAxisId="hours" dataKey="투입공수" fill="#6366f1" radius={[3, 3, 0, 0]}>
+                <Bar dataKey="투입공수" fill="#6366f1" radius={[3, 3, 0, 0]}>
                   <LabelList dataKey="투입공수" position="top" fontSize={11} fontWeight={600} />
                 </Bar>
-                <Line yAxisId="count" type="monotone" dataKey="계약건" stroke="#0f172a" strokeWidth={2.5} dot={{ r: 4 }}>
-                  <LabelList dataKey="계약건" position="top" fontSize={11} fontWeight={600} fill="#0f172a" />
-                </Line>
-                <Line yAxisId="count" type="monotone" dataKey="투입+대기" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 4 }}>
-                  <LabelList dataKey="투입+대기" position="top" fontSize={11} fontWeight={600} fill="#f59e0b" />
-                </Line>
-              </ComposedChart>
+              </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
