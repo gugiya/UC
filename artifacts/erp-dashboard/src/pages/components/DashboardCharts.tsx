@@ -650,7 +650,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   .map((k) => (
                     <Area
                       key={k}
-                      type="monotone"
+                      type="linear"
                       dataKey={k}
                       stackId="a"
                       stroke={STATUS_COLORS[k]}
@@ -703,7 +703,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                           .map((k) => (
                             <Area
                               key={k}
-                              type="monotone"
+                              type="linear"
                               dataKey={k}
                               stackId="a"
                               stroke={STATUS_COLORS[k]}
