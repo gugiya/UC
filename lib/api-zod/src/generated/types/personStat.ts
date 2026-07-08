@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ConstructionTypeCount } from './constructionTypeCount';
+import type { PersonStatTravelDistanceCounts } from './personStatTravelDistanceCounts';
 import type { RegionCount } from './regionCount';
 import type { StatusCounts } from './statusCounts';
 
@@ -24,4 +25,6 @@ export interface PersonStat {
   totalInvestedHours: number;
   /** 구축방식별 건수 */
   constructionTypes?: ConstructionTypeCount[];
+  /** 이동거리별 건수 (장거리/중거리/단거리) */
+  travelDistanceCounts?: PersonStatTravelDistanceCounts;
 }

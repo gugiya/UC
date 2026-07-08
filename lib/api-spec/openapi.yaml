@@ -361,6 +361,11 @@ components:
           description: 구축방식별 건수
           items:
             $ref: "#/components/schemas/ConstructionTypeCount"
+        travelDistanceCounts:
+          type: object
+          description: 이동거리별 건수 (장거리/중거리/단거리)
+          additionalProperties:
+            type: integer
 
     ConstructionTypeCount:
       type: object

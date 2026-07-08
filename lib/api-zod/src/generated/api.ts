@@ -74,7 +74,8 @@ export const GetByPersonResponseItem = zod.object({
   "constructionTypes": zod.array(zod.object({
   "type": zod.string(),
   "count": zod.number()
-})).optional().describe('구축방식별 건수')
+})).optional().describe('구축방식별 건수'),
+  "travelDistanceCounts": zod.record(zod.string(), zod.number()).optional().describe('이동거리별 건수 (장거리\/중거리\/단거리)')
 })
 export const GetByPersonResponse = zod.array(GetByPersonResponseItem)
 

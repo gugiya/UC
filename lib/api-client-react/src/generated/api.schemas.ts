@@ -34,6 +34,11 @@ export interface DashboardSummary {
   dataFetchedAt?: string;
 }
 
+/**
+ * 이동거리별 건수 (장거리/중거리/단거리)
+ */
+export type PersonStatTravelDistanceCounts = {[key: string]: number};
+
 export interface RegionCount {
   region: string;
   count: number;
@@ -59,6 +64,8 @@ export interface PersonStat {
   totalInvestedHours: number;
   /** 구축방식별 건수 */
   constructionTypes?: ConstructionTypeCount[];
+  /** 이동거리별 건수 (장거리/중거리/단거리) */
+  travelDistanceCounts?: PersonStatTravelDistanceCounts;
 }
 
 export interface PersonWeekCount {

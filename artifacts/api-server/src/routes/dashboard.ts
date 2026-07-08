@@ -56,6 +56,8 @@ interface SheetRow {
   region: string;
   // AT열(index 45) "/" 뒷부분 상세 지역 (예: "경남 사천시") — 프로젝트 상세에서만 사용
   regionFull: string;
+  // BW열(index 74): 이동거리 (장거리/중거리/단거리)
+  travelDistance: string;
 }
 
 function extractRegion(raw: string): string {
@@ -111,6 +113,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
       investedHours: parseFloat(r[71] ?? "0") || 0,   // BT열 투입공수
       region: extractRegion(r[45] ?? ""),
       regionFull: extractRegionDetail(r[45] ?? ""),
+      travelDistance: r[74]?.trim() ?? "",
     }));
   });
 }
@@ -218,6 +221,15 @@ router.get("/dashboard/by-person", async (req, res) => {
         .sort((a, b) => b[1] - a[1])
         .map(([type, count]) => ({ type, count }));
 
+      // BW열 이동거리 집계
+      const tdMap = new Map<string, number>();
+      for (const p of myProjects) {
+        if (p.travelDistance) {
+          tdMap.set(p.travelDistance, (tdMap.get(p.travelDistance) ?? 0) + 1);
+        }
+      }
+      const travelDistanceCounts = Object.fromEntries(tdMap);
+
       return {
         name,
         total: myProjects.length,
@@ -228,6 +240,7 @@ router.get("/dashboard/by-person", async (req, res) => {
         totalContractedHours: Math.round(totalContracted * 10) / 10,
         totalInvestedHours: Math.round(totalInvested * 10) / 10,
         constructionTypes,
+        travelDistanceCounts,
       };
     });
 

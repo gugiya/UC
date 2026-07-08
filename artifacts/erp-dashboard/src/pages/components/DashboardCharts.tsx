@@ -277,6 +277,30 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     return { ctData, ctKeys, ctConfig };
   }, [persons]);
 
+  // 담당자별 이동거리 비교: 장거리/중거리/단거리 그룹형 막대
+  const DISTANCE_ORDER = ["장거리", "중거리", "단거리"] as const;
+  const DISTANCE_COLORS: Record<string, string> = {
+    장거리: "#ef4444",
+    중거리: "#f59e0b",
+    단거리: "#22c55e",
+  };
+  const { tdData, tdKeys, tdConfig } = useMemo(() => {
+    if (!persons) return { tdData: [], tdKeys: [] as string[], tdConfig: {} as ChartConfig };
+    const allKeys = new Set<string>();
+    for (const p of persons) {
+      for (const k of Object.keys(p.travelDistanceCounts ?? {})) allKeys.add(k);
+    }
+    const tdKeys = DISTANCE_ORDER.filter((k) => allKeys.has(k));
+    const tdConfig: ChartConfig = {};
+    tdKeys.forEach((k) => { tdConfig[k] = { label: k, color: DISTANCE_COLORS[k] }; });
+    const tdData = persons.map((p) => {
+      const row: Record<string, string | number> = { name: p.name };
+      for (const k of tdKeys) row[k] = (p.travelDistanceCounts ?? {})[k] ?? 0;
+      return row;
+    });
+    return { tdData, tdKeys, tdConfig };
+  }, [persons]);
+
   const isLoading = summaryLoading || personsLoading;
 
   if (isLoading || !summary || !persons) {
@@ -570,6 +594,32 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                   {ctKeys.map((t) => (
                     <Bar key={t} dataKey={t} fill={ctConfig[t].color as string} radius={[3, 3, 0, 0]}>
                       <LabelList dataKey={t} position="top" fontSize={11} fontWeight={600} />
+                    </Bar>
+                  ))}
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* 담당자별 이동거리 비교 */}
+        {tdKeys.length > 0 && (
+          <Card className="mt-6 border-border">
+            <CardHeader>
+              <CardTitle className="text-base">담당자별 이동거리 비교</CardTitle>
+              <CardDescription>장거리/중거리/단거리 건수 비교</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={tdConfig} className="max-h-[320px] w-full">
+                <BarChart data={tdData} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {tdKeys.map((k) => (
+                    <Bar key={k} dataKey={k} fill={tdConfig[k].color as string} radius={[3, 3, 0, 0]}>
+                      <LabelList dataKey={k} position="top" fontSize={11} fontWeight={600} />
                     </Bar>
                   ))}
                 </BarChart>
