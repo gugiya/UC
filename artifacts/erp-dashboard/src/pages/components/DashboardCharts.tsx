@@ -697,6 +697,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                         <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={6} fontSize={11} />
                         <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} width={28} />
                         <ChartTooltip content={<ChartTooltipContent />} />
+                        <ChartLegend content={<ChartLegendContent />} />
                         {(["완료", "진행", "대기"] as const)
                           .filter((k) => pt.activeKeys.includes(k))
                           .map((k) => (
