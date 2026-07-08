@@ -617,29 +617,19 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-base">주차별 구축 추이</CardTitle>
-            <CardDescription>상태별 건수가 쌓여 전체 건수를 이루는 누적 영역 차트</CardDescription>
+            <CardDescription>주차별 상태 건수 누적 막대 — 전주 대비 변화를 한눈에 비교</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
               config={{
-                대기: { label: "대기", color: STATUS_COLORS["대기"] },
-                진행: { label: "진행", color: STATUS_COLORS["진행"] },
                 완료: { label: "완료", color: STATUS_COLORS["완료"] },
+                진행: { label: "진행", color: STATUS_COLORS["진행"] },
+                대기: { label: "대기", color: STATUS_COLORS["대기"] },
                 지연: { label: "지연", color: STATUS_COLORS["지연"] },
               }}
               className="max-h-[360px] w-full"
             >
-              <AreaChart data={trendData} margin={{ top: 16, right: 16, left: -16, bottom: 0 }}>
-                <defs>
-                  {(["완료", "진행", "대기", "지연"] as const)
-                    .filter((k) => trendActiveKeys.includes(k))
-                    .map((k) => (
-                      <linearGradient key={k} id={`fill-${k}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor={STATUS_COLORS[k]} stopOpacity={0.8} />
-                        <stop offset="95%" stopColor={STATUS_COLORS[k]} stopOpacity={0.3} />
-                      </linearGradient>
-                    ))}
-                </defs>
+              <BarChart data={trendData} margin={{ top: 16, right: 16, left: -16, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                 <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
@@ -648,17 +638,9 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                 {(["완료", "진행", "대기", "지연"] as const)
                   .filter((k) => trendActiveKeys.includes(k))
                   .map((k) => (
-                    <Area
-                      key={k}
-                      type="monotone"
-                      dataKey={k}
-                      stackId="a"
-                      stroke={STATUS_COLORS[k]}
-                      strokeWidth={1.5}
-                      fill={`url(#fill-${k})`}
-                    />
+                    <Bar key={k} dataKey={k} stackId="a" fill={STATUS_COLORS[k]} />
                   ))}
-              </AreaChart>
+              </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
@@ -682,17 +664,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                       }}
                       className="h-[150px] w-full"
                     >
-                      <AreaChart data={pt.data} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
-                        <defs>
-                          {(["완료", "진행", "대기"] as const)
-                            .filter((k) => pt.activeKeys.includes(k))
-                            .map((k) => (
-                              <linearGradient key={k} id={`mini-fill-${pt.name}-${k}`} x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor={STATUS_COLORS[k]} stopOpacity={0.8} />
-                                <stop offset="95%" stopColor={STATUS_COLORS[k]} stopOpacity={0.2} />
-                              </linearGradient>
-                            ))}
-                        </defs>
+                      <BarChart data={pt.data} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" />
                         <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={6} fontSize={11} />
                         <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} width={28} />
@@ -701,17 +673,9 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                         {(["완료", "진행", "대기"] as const)
                           .filter((k) => pt.activeKeys.includes(k))
                           .map((k) => (
-                            <Area
-                              key={k}
-                              type="monotone"
-                              dataKey={k}
-                              stackId="a"
-                              stroke={STATUS_COLORS[k]}
-                              strokeWidth={1}
-                              fill={`url(#mini-fill-${pt.name}-${k})`}
-                            />
+                            <Bar key={k} dataKey={k} stackId="a" fill={STATUS_COLORS[k]} />
                           ))}
-                      </AreaChart>
+                      </BarChart>
                     </ChartContainer>
                   </div>
                 ))}
