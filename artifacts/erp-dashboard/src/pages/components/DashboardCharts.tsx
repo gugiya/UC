@@ -188,6 +188,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
     return trend.map((t) => ({
       week: t.week.replace(/^\d{4}년\s*/, ""),
       전체: t.total,
+      대기: t.statusCounts["대기"] ?? 0,
       진행: t.statusCounts["진행"] ?? 0,
       완료: t.statusCounts["완료"] ?? 0,
       지연: t.statusCounts["지연"] ?? 0,
@@ -196,11 +197,11 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
 
   // 데이터가 있는 상태(키)만 라인으로 표기 (모든 주차에서 0이면 숨김)
   const trendActiveKeys = useMemo(
-    () => (["진행", "완료", "지연"] as const).filter((k) => trendData.some((d) => d[k] > 0)),
+    () => (["대기", "진행", "완료", "지연"] as const).filter((k) => trendData.some((d) => d[k] > 0)),
     [trendData],
   );
 
-  // 담당자별 주차 추이: 담당자마다 주차별 전체/진행/완료 시리즈 (값이 있는 상태만)
+  // 담당자별 주차 추이: 담당자마다 주차별 전체/대기/진행/완료 시리즈 (값이 있는 상태만)
   const personTrends = useMemo(() => {
     if (!trend || trend.length === 0) return [];
     const names = trend[0].persons.map((p) => p.name);
@@ -210,11 +211,12 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         return {
           week: t.week.replace(/^\d{4}년\s*/, ""),
           전체: pw?.total ?? 0,
+          대기: pw?.statusCounts["대기"] ?? 0,
           진행: pw?.statusCounts["진행"] ?? 0,
           완료: pw?.statusCounts["완료"] ?? 0,
         };
       });
-      const activeKeys = (["진행", "완료"] as const).filter((k) => data.some((d) => d[k] > 0));
+      const activeKeys = (["대기", "진행", "완료"] as const).filter((k) => data.some((d) => d[k] > 0));
       return { name, data, activeKeys };
     });
   }, [trend]);
@@ -619,6 +621,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
             <ChartContainer
               config={{
                 전체: { label: "전체", color: "#0f172a" },
+                대기: { label: "대기", color: STATUS_COLORS["대기"] },
                 진행: { label: "진행", color: STATUS_COLORS["진행"] },
                 완료: { label: "완료", color: STATUS_COLORS["완료"] },
                 지연: { label: "지연", color: STATUS_COLORS["지연"] },
@@ -654,6 +657,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                     <ChartContainer
                       config={{
                         전체: { label: "전체", color: "#0f172a" },
+                        대기: { label: "대기", color: STATUS_COLORS["대기"] },
                         진행: { label: "진행", color: STATUS_COLORS["진행"] },
                         완료: { label: "완료", color: STATUS_COLORS["완료"] },
                       }}
