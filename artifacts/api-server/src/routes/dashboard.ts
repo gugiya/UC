@@ -284,6 +284,7 @@ router.get("/dashboard/projects", async (req, res) => {
       regionFull: p.regionFull,
       contractedHours: p.contractedHours,
       investedHours: p.investedHours,
+      travelDistance: p.travelDistance,
     }));
 
     res.json(result);

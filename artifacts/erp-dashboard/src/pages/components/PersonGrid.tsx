@@ -45,11 +45,13 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [selectedTravelDistance, setSelectedTravelDistance] = useState<string | null>(null);
 
   const openAll = (name: string) => {
     setSelectedPerson(name);
     setSelectedStatus(null);
     setSelectedRegion(null);
+    setSelectedTravelDistance(null);
   };
 
   const openByStatus = (name: string, status: string, e: React.MouseEvent) => {
@@ -57,6 +59,7 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
     setSelectedPerson(name);
     setSelectedStatus(status);
     setSelectedRegion(null);
+    setSelectedTravelDistance(null);
   };
 
   const openByRegion = (name: string, region: string, e: React.MouseEvent) => {
@@ -64,12 +67,22 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
     setSelectedPerson(name);
     setSelectedStatus(null);
     setSelectedRegion(region);
+    setSelectedTravelDistance(null);
+  };
+
+  const openByTravelDistance = (name: string, distance: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSelectedPerson(name);
+    setSelectedStatus(null);
+    setSelectedRegion(null);
+    setSelectedTravelDistance(distance);
   };
 
   const handleClose = () => {
     setSelectedPerson(null);
     setSelectedStatus(null);
     setSelectedRegion(null);
+    setSelectedTravelDistance(null);
   };
 
   if (isLoading || !persons) {
@@ -150,13 +163,13 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
                 ))}
               </div>
 
-              {/* Regions */}
+              {/* Regions — 항상 2줄 높이 확보 */}
               <div className="pt-4 border-t border-border">
                 <div className="flex items-center gap-2 mb-3">
                   <MapPin size={16} className="text-muted-foreground" />
                   <span className="text-sm font-medium text-foreground">이동지역 <span className="text-muted-foreground">({person.regionCount}건)</span></span>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 min-h-[52px] content-start">
                   {person.topRegions.length > 0 ? (
                     person.topRegions.map((r) => (
                       <Badge
@@ -174,27 +187,32 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
                 </div>
               </div>
 
-              {/* Travel Distance */}
-              {Object.keys(person.travelDistanceCounts ?? {}).length > 0 && (
-                <div className="pt-4 border-t border-border">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Navigation size={16} className="text-muted-foreground" />
-                    <span className="text-sm font-medium text-foreground">이동거리</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(["장거리", "중거리", "단거리"] as const).map((dist) => {
-                      const cnt = (person.travelDistanceCounts ?? {})[dist];
-                      if (!cnt) return null;
-                      const COLOR: Record<string, string> = { 장거리: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400", 중거리: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400", 단거리: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400" };
-                      return (
-                        <span key={dist} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${COLOR[dist]}`}>
-                          {dist} <span className="opacity-70">{cnt}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
+              {/* Travel Distance — 항상 동일 높이 확보 */}
+              <div className="pt-4 border-t border-border">
+                <div className="flex items-center gap-2 mb-3">
+                  <Navigation size={16} className="text-muted-foreground" />
+                  <span className="text-sm font-medium text-foreground">이동거리</span>
                 </div>
-              )}
+                <div className="flex flex-wrap gap-2 min-h-[28px] content-start">
+                  {(["장거리", "중거리", "단거리"] as const).map((dist) => {
+                    const cnt = (person.travelDistanceCounts ?? {})[dist];
+                    if (!cnt) return null;
+                    const COLOR: Record<string, string> = { 장거리: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400", 중거리: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400", 단거리: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400" };
+                    return (
+                      <button
+                        key={dist}
+                        onClick={(e) => openByTravelDistance(person.name, dist, e)}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium cursor-pointer transition-opacity hover:opacity-80 ${COLOR[dist]}`}
+                      >
+                        {dist} <span className="opacity-70">{cnt}</span>
+                      </button>
+                    );
+                  })}
+                  {Object.keys(person.travelDistanceCounts ?? {}).length === 0 && (
+                    <span className="text-sm text-muted-foreground">이동거리 없음</span>
+                  )}
+                </div>
+              </div>
 
             </CardContent>
           </Card>
@@ -208,6 +226,7 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
         week={week}
         statusFilter={selectedStatus}
         regionFilter={selectedRegion}
+        travelDistanceFilter={selectedTravelDistance}
         onClose={handleClose}
       />
     </>

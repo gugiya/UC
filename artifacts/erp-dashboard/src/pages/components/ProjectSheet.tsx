@@ -3,7 +3,7 @@ import { useGetProjects, getGetProjectsQueryKey } from "@workspace/api-client-re
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, UserCircle2, Calendar, FileText, Banknote, MapPin, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Building2, UserCircle2, Calendar, FileText, Banknote, MapPin, Navigation, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 
 interface ProjectSheetProps {
   open: boolean;
@@ -11,6 +11,7 @@ interface ProjectSheetProps {
   week: string;
   statusFilter?: string | null;
   regionFilter?: string | null;
+  travelDistanceFilter?: string | null;
   projectCodeFilter?: string | null;
   onClose: () => void;
 }
@@ -58,21 +59,23 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 
 const STATUS_RANK: Record<string, number> = { 대기: 0, 진행: 1, 완료: 2, 지연: 3, 보류: 4 };
 
-export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, projectCodeFilter, onClose }: ProjectSheetProps) {
+export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, travelDistanceFilter, projectCodeFilter, onClose }: ProjectSheetProps) {
   const isOpen = open;
 
   const [activeStatus, setActiveStatus] = useState<string>("전체");
   const [activeRegion, setActiveRegion] = useState<string | null>(null);
+  const [activeTravelDistance, setActiveTravelDistance] = useState<string | null>(null);
   const [activeProjectCode, setActiveProjectCode] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("status");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
-  // 외부에서 statusFilter / regionFilter / projectCodeFilter 변경 시 패널 내부 필터 동기화
+  // 외부 필터 변경 시 내부 상태 동기화
   useEffect(() => {
     setActiveStatus(statusFilter ?? "전체");
     setActiveRegion(regionFilter ?? null);
+    setActiveTravelDistance(travelDistanceFilter ?? null);
     setActiveProjectCode(projectCodeFilter ?? null);
-  }, [statusFilter, regionFilter, projectCodeFilter, person]);
+  }, [statusFilter, regionFilter, travelDistanceFilter, projectCodeFilter, person]);
 
   // 전체 목록을 한 번에 가져오고 클라이언트에서 필터/정렬
   const queryParams = { person: person || "", week };
@@ -89,6 +92,10 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
 
     if (activeRegion) {
       list = list.filter((p) => p.region === activeRegion);
+    }
+
+    if (activeTravelDistance) {
+      list = list.filter((p) => p.travelDistance === activeTravelDistance);
     }
 
     if (activeProjectCode) {
@@ -145,7 +152,7 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
             </SheetTitle>
             <SheetDescription>
               {week} · {displayed.length}건
-              {(activeStatus !== "전체" || activeRegion || activeProjectCode) && (
+              {(activeStatus !== "전체" || activeRegion || activeTravelDistance || activeProjectCode) && (
                 <span className="text-muted-foreground/70"> / 전체 {allProjects?.length ?? 0}건</span>
               )}
             </SheetDescription>
@@ -181,6 +188,20 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
                 className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/80 transition-colors"
               >
                 {activeRegion} <span className="ml-0.5 opacity-70">✕</span>
+              </button>
+            </div>
+          )}
+
+          {/* 활성 이동거리 필터 */}
+          {activeTravelDistance && (
+            <div className="flex items-center gap-2">
+              <Navigation size={13} className="text-muted-foreground shrink-0" />
+              <span className="text-xs text-muted-foreground">이동거리 필터:</span>
+              <button
+                onClick={() => setActiveTravelDistance(null)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/80 transition-colors"
+              >
+                {activeTravelDistance} <span className="ml-0.5 opacity-70">✕</span>
               </button>
             </div>
           )}

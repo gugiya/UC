@@ -25,4 +25,6 @@ export interface Project {
   regionFull?: string;
   contractedHours?: number;
   investedHours?: number;
+  /** BW열 이동거리 (장거리/중거리/단거리) */
+  travelDistance?: string;
 }

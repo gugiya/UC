@@ -473,6 +473,9 @@ components:
           type: number
         investedHours:
           type: number
+        travelDistance:
+          type: string
+          description: BW열 이동거리 (장거리/중거리/단거리)
 
     RegionStat:
       type: object
