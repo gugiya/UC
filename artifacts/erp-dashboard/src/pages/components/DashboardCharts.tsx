@@ -24,6 +24,8 @@ import {
   Bar,
   BarChart,
   ComposedChart,
+  Area,
+  AreaChart,
   Pie,
   PieChart,
   Cell,
@@ -615,12 +617,11 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-base">주차별 구축 추이</CardTitle>
-            <CardDescription>주차가 지나며 상태별 건수 변화 (데이터가 있는 항목만 표기)</CardDescription>
+            <CardDescription>상태별 건수가 쌓여 전체 건수를 이루는 누적 영역 차트</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
               config={{
-                전체: { label: "전체", color: "#0f172a" },
                 대기: { label: "대기", color: STATUS_COLORS["대기"] },
                 진행: { label: "진행", color: STATUS_COLORS["진행"] },
                 완료: { label: "완료", color: STATUS_COLORS["완료"] },
@@ -628,17 +629,36 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
               }}
               className="max-h-[360px] w-full"
             >
-              <LineChart data={trendData} margin={{ top: 16, right: 16, left: -16, bottom: 0 }}>
+              <AreaChart data={trendData} margin={{ top: 16, right: 16, left: -16, bottom: 0 }}>
+                <defs>
+                  {(["완료", "진행", "대기", "지연"] as const)
+                    .filter((k) => trendActiveKeys.includes(k))
+                    .map((k) => (
+                      <linearGradient key={k} id={`fill-${k}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor={STATUS_COLORS[k]} stopOpacity={0.8} />
+                        <stop offset="95%" stopColor={STATUS_COLORS[k]} stopOpacity={0.3} />
+                      </linearGradient>
+                    ))}
+                </defs>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
                 <YAxis tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Line type="monotone" dataKey="전체" stroke="#0f172a" strokeWidth={2.5} dot={{ r: 3 }} />
-                {trendActiveKeys.map((k) => (
-                  <Line key={k} type="monotone" dataKey={k} stroke={STATUS_COLORS[k]} strokeWidth={2} dot={{ r: 3 }} />
-                ))}
-              </LineChart>
+                {(["완료", "진행", "대기", "지연"] as const)
+                  .filter((k) => trendActiveKeys.includes(k))
+                  .map((k) => (
+                    <Area
+                      key={k}
+                      type="monotone"
+                      dataKey={k}
+                      stackId="a"
+                      stroke={STATUS_COLORS[k]}
+                      strokeWidth={1.5}
+                      fill={`url(#fill-${k})`}
+                    />
+                  ))}
+              </AreaChart>
             </ChartContainer>
           </CardContent>
         </Card>
@@ -647,7 +667,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
           <Card className="mt-6 border-border">
             <CardHeader>
               <CardTitle className="text-base">담당자별 주차 추이</CardTitle>
-              <CardDescription>담당자별 전체/진행/완료 건수의 주차별 변화</CardDescription>
+              <CardDescription>담당자별 상태 구성의 주차별 변화 (누적 영역)</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -656,23 +676,41 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                     <div className="mb-1 text-sm font-semibold text-foreground">{pt.name}</div>
                     <ChartContainer
                       config={{
-                        전체: { label: "전체", color: "#0f172a" },
                         대기: { label: "대기", color: STATUS_COLORS["대기"] },
                         진행: { label: "진행", color: STATUS_COLORS["진행"] },
                         완료: { label: "완료", color: STATUS_COLORS["완료"] },
                       }}
                       className="h-[150px] w-full"
                     >
-                      <LineChart data={pt.data} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                      <AreaChart data={pt.data} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                        <defs>
+                          {(["완료", "진행", "대기"] as const)
+                            .filter((k) => pt.activeKeys.includes(k))
+                            .map((k) => (
+                              <linearGradient key={k} id={`mini-fill-${pt.name}-${k}`} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={STATUS_COLORS[k]} stopOpacity={0.8} />
+                                <stop offset="95%" stopColor={STATUS_COLORS[k]} stopOpacity={0.2} />
+                              </linearGradient>
+                            ))}
+                        </defs>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" />
                         <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={6} fontSize={11} />
                         <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} width={28} />
                         <ChartTooltip content={<ChartTooltipContent />} />
-                        <Line type="monotone" dataKey="전체" stroke="#0f172a" strokeWidth={2} dot={{ r: 2.5 }} />
-                        {pt.activeKeys.map((k) => (
-                          <Line key={k} type="monotone" dataKey={k} stroke={STATUS_COLORS[k]} strokeWidth={2} dot={{ r: 2.5 }} />
-                        ))}
-                      </LineChart>
+                        {(["완료", "진행", "대기"] as const)
+                          .filter((k) => pt.activeKeys.includes(k))
+                          .map((k) => (
+                            <Area
+                              key={k}
+                              type="monotone"
+                              dataKey={k}
+                              stackId="a"
+                              stroke={STATUS_COLORS[k]}
+                              strokeWidth={1}
+                              fill={`url(#mini-fill-${pt.name}-${k})`}
+                            />
+                          ))}
+                      </AreaChart>
                     </ChartContainer>
                   </div>
                 ))}
