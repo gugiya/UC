@@ -58,6 +58,8 @@ interface SheetRow {
   regionFull: string;
   // BW열(index 74): 이동거리 (장거리/중거리/단거리)
   travelDistance: string;
+  // AA열(index 26): 구축접수일 ("YYYY년 MM월 N주차" 형식)
+  constructionReceiptDate: string;
 }
 
 function extractRegion(raw: string): string {
@@ -114,6 +116,7 @@ async function fetchProjects(): Promise<SheetRow[]> {
       region: extractRegion(r[45] ?? ""),
       regionFull: extractRegionDetail(r[45] ?? ""),
       travelDistance: r[74]?.trim() ?? "",
+      constructionReceiptDate: (r[26] ?? "").trim(),
     }));
   });
 }
@@ -150,6 +153,10 @@ router.get("/dashboard/summary", async (req, res) => {
     const persons = [...new Set(filtered.map((p) => p.person))].filter(Boolean);
     const products = [...new Set(filtered.map((p) => p.product))].filter(Boolean).sort();
     const regions = [...new Set(filtered.map((p) => p.region))].filter(Boolean).sort();
+    const weeklyNewCount = filtered.filter(
+      (p) => p.constructionReceiptDate === week
+    ).length;
+
     res.json({
       totalProjects: filtered.length,
       statusCounts,
@@ -157,6 +164,7 @@ router.get("/dashboard/summary", async (req, res) => {
       weeks,
       products,
       regions,
+      weeklyNewCount,
       dataFetchedAt: sheetFetchedAt ? new Date(sheetFetchedAt).toISOString() : undefined,
     });
   } catch (err) {
@@ -230,6 +238,20 @@ router.get("/dashboard/by-person", async (req, res) => {
       }
       const travelDistanceCounts = Object.fromEntries(tdMap);
 
+      // AA열 구축접수일 기준 신규/기존 대기 건수 집계
+      const pendingNew = myProjects.filter(
+        (p) => p.status === "대기" && p.constructionReceiptDate === week
+      ).length;
+      const pendingExisting = myProjects.filter(
+        (p) => p.status === "대기" && p.constructionReceiptDate !== week
+      ).length;
+      const weeklyNewCount = myProjects.filter(
+        (p) => p.constructionReceiptDate === week
+      ).length;
+      const weeklyNewPendingCount = myProjects.filter(
+        (p) => p.status === "대기" && p.constructionReceiptDate === week
+      ).length;
+
       return {
         name,
         total: myProjects.length,
@@ -241,6 +263,10 @@ router.get("/dashboard/by-person", async (req, res) => {
         totalInvestedHours: Math.round(totalInvested * 10) / 10,
         constructionTypes,
         travelDistanceCounts,
+        pendingNew,
+        pendingExisting,
+        weeklyNewCount,
+        weeklyNewPendingCount,
       };
     });
 

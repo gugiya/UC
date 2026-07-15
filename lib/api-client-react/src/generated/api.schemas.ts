@@ -30,6 +30,8 @@ export interface DashboardSummary {
   products: string[];
   /** 선택 주차의 이동지역 목록 (필터용) */
   regions: string[];
+  /** 해당 주차에 신규 구축접수된 총 건수 (AA열 기준) */
+  weeklyNewCount?: number;
   /** 구글시트 데이터를 마지막으로 가져온 시각 (ISO 8601) */
   dataFetchedAt?: string;
 }
@@ -66,6 +68,14 @@ export interface PersonStat {
   constructionTypes?: ConstructionTypeCount[];
   /** 이동거리별 건수 (장거리/중거리/단거리) */
   travelDistanceCounts?: PersonStatTravelDistanceCounts;
+  /** 해당 주 신규 구축접수 대기 건수 (AA열 구축접수일 == 해당 주차) */
+  pendingNew?: number;
+  /** 기존 대기 건수 (이전 주차 접수) */
+  pendingExisting?: number;
+  /** 해당 주차에 신규 구축접수된 총 건수 (모든 상태) */
+  weeklyNewCount?: number;
+  /** 해당 주차 신규 구축접수 중 대기 상태 건수 */
+  weeklyNewPendingCount?: number;
 }
 
 export interface PersonWeekCount {
@@ -103,6 +113,8 @@ export interface Project {
   investedHours?: number;
   /** BW열 이동거리 (장거리/중거리/단거리) */
   travelDistance?: string;
+  /** AA열 구축접수일 (YYYY년 MM월 N주차 형식) */
+  constructionReceiptDate?: string;
 }
 
 export interface RegionStat {

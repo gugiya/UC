@@ -86,9 +86,16 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
 
   const displayed = useMemo(() => {
     if (!allProjects) return [];
-    let list = activeStatus === "전체"
-      ? [...allProjects]
-      : allProjects.filter((p) => p.status === activeStatus);
+    let list: typeof allProjects;
+    if (activeStatus === "전체") {
+      list = [...allProjects];
+    } else if (activeStatus === "대기(신규)") {
+      list = allProjects.filter((p) => p.status === "대기" && p.constructionReceiptDate === week);
+    } else if (activeStatus === "대기(기존)") {
+      list = allProjects.filter((p) => p.status === "대기" && p.constructionReceiptDate !== week);
+    } else {
+      list = allProjects.filter((p) => p.status === activeStatus);
+    }
 
     if (activeRegion) {
       list = list.filter((p) => p.region === activeRegion);
@@ -116,7 +123,7 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [allProjects, activeStatus, activeRegion, activeTravelDistance, activeProjectCode, sortKey, sortDir]);
+  }, [allProjects, activeStatus, activeRegion, activeTravelDistance, activeProjectCode, sortKey, sortDir, week]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {

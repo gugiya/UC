@@ -19,7 +19,8 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
   const [sheetStatus, setSheetStatus] = useState<string | null>(null);
 
   const openSheet = (status: string | null) => {
-    setSheetStatus(status);
+    // "신규접수" 및 기타 정의되지 않은 상태는 전체 목록 열기
+    setSheetStatus(status && ["대기", "진행", "완료", "지연", "보류"].includes(status) ? status : null);
     setSheetOpen(true);
   };
 
@@ -45,12 +46,12 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
       bgColor: "bg-slate-100 dark:bg-slate-800",
     },
     {
-      label: "대기",
-      status: "대기",
-      value: statusCounts["대기"] || 0,
-      icon: PauseCircle,
-      color: "text-gray-600 dark:text-gray-400",
-      bgColor: "bg-gray-50 dark:bg-gray-950/50",
+      label: "해당주 신규접수",
+      status: "신규접수",
+      value: summary.weeklyNewCount ?? 0,
+      icon: Briefcase,
+      color: "text-emerald-600 dark:text-emerald-400",
+      bgColor: "bg-emerald-50 dark:bg-emerald-950/50",
     },
     {
       label: "진행",
