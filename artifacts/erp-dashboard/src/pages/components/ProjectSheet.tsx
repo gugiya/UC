@@ -4,6 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Building2, UserCircle2, Calendar, FileText, Banknote, MapPin, Navigation, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { isReceiptInWeek } from "@/lib/weekUtils";
 
 interface ProjectSheetProps {
   open: boolean;
@@ -89,10 +90,10 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
     let list: typeof allProjects;
     if (activeStatus === "전체") {
       list = [...allProjects];
-    } else if (activeStatus === "대기(신규)") {
-      list = allProjects.filter((p) => p.status === "대기" && p.constructionReceiptDate === week);
-    } else if (activeStatus === "대기(기존)") {
-      list = allProjects.filter((p) => p.status === "대기" && p.constructionReceiptDate !== week);
+    } else if (activeStatus === "신규") {
+      list = allProjects.filter((p) => p.status === "대기" && isReceiptInWeek(p.constructionReceiptDate ?? "", week));
+    } else if (activeStatus === "대기") {
+      list = allProjects.filter((p) => p.status === "대기" && !isReceiptInWeek(p.constructionReceiptDate ?? "", week));
     } else {
       list = allProjects.filter((p) => p.status === activeStatus);
     }

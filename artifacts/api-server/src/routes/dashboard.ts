@@ -58,7 +58,7 @@ interface SheetRow {
   regionFull: string;
   // BW열(index 74): 이동거리 (장거리/중거리/단거리)
   travelDistance: string;
-  // AA열(index 26): 구축접수일 ("YYYY년 MM월 N주차" 형식)
+  // AA열(index 26): 구축접수일 ("YYYY-MM-DD" 날짜 형식)
   constructionReceiptDate: string;
 }
 
@@ -72,6 +72,50 @@ function extractRegionDetail(raw: string): string {
   if (!raw) return "";
   const idx = raw.indexOf("/");
   return (idx === -1 ? raw : raw.slice(idx + 1)).trim();
+}
+
+// "YYYY년 MM월 N주차" → 해당 주차의 월요일~uae08요일 (YYYY-MM-DD)
+function getWeekRange(weekLabel: string): { monday: string; friday: string } | null {
+  const m = weekLabel.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*주차/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const weekNum = Number(m[3]);
+
+  const firstDay = new Date(year, month - 1, 1);
+  const firstDayWeekday = firstDay.getDay(); // 0=일, 1=월, ..., 6=토
+
+  // 해당 월의 첫 번째 월요일
+  let firstMonday: Date;
+  if (firstDayWeekday === 1) {
+    firstMonday = firstDay;
+  } else if (firstDayWeekday === 0) {
+    firstMonday = new Date(year, month - 1, 2);
+  } else {
+    firstMonday = new Date(year, month - 1, 1 + (8 - firstDayWeekday));
+  }
+
+  const monday = new Date(firstMonday);
+  monday.setDate(firstMonday.getDate() + (weekNum - 1) * 7);
+  const friday = new Date(monday);
+  friday.setDate(monday.getDate() + 4);
+
+  const fmt = (d: Date) => {
+    const y = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${mo}-${day}`;
+  };
+
+  return { monday: fmt(monday), friday: fmt(friday) };
+}
+
+// AA열 YYYY-MM-DD 날짜가 주차 범위(?) 월요일~uae08요일)에 포함되는지
+function isReceiptInWeek(receiptDate: string, weekLabel: string): boolean {
+  if (!receiptDate || !weekLabel) return false;
+  const range = getWeekRange(weekLabel);
+  if (!range) return false;
+  return receiptDate >= range.monday && receiptDate <= range.friday;
 }
 
 // "YYYY년 MM월 N주차" 를 연/월/주차 순으로 비교 (문자열 정렬 시 10주차가 2주차보다 앞서는 문제 방지)
@@ -153,9 +197,9 @@ router.get("/dashboard/summary", async (req, res) => {
     const persons = [...new Set(filtered.map((p) => p.person))].filter(Boolean);
     const products = [...new Set(filtered.map((p) => p.product))].filter(Boolean).sort();
     const regions = [...new Set(filtered.map((p) => p.region))].filter(Boolean).sort();
-    const weeklyNewCount = filtered.filter(
-      (p) => p.constructionReceiptDate === week
-    ).length;
+    const weeklyNewCount = week
+      ? filtered.filter((p) => isReceiptInWeek(p.constructionReceiptDate, week)).length
+      : 0;
 
     res.json({
       totalProjects: filtered.length,
@@ -240,16 +284,16 @@ router.get("/dashboard/by-person", async (req, res) => {
 
       // AA열 구축접수일 기준 신규/기존 대기 건수 집계
       const pendingNew = myProjects.filter(
-        (p) => p.status === "대기" && p.constructionReceiptDate === week
+        (p) => p.status === "대기" && isReceiptInWeek(p.constructionReceiptDate, week ?? "")
       ).length;
       const pendingExisting = myProjects.filter(
-        (p) => p.status === "대기" && p.constructionReceiptDate !== week
+        (p) => p.status === "대기" && !isReceiptInWeek(p.constructionReceiptDate, week ?? "")
       ).length;
       const weeklyNewCount = myProjects.filter(
-        (p) => p.constructionReceiptDate === week
+        (p) => isReceiptInWeek(p.constructionReceiptDate, week ?? "")
       ).length;
       const weeklyNewPendingCount = myProjects.filter(
-        (p) => p.status === "대기" && p.constructionReceiptDate === week
+        (p) => p.status === "대기" && isReceiptInWeek(p.constructionReceiptDate, week ?? "")
       ).length;
 
       return {

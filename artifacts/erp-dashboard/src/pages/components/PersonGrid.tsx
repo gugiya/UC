@@ -21,15 +21,15 @@ interface PersonGridProps {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  "대기(신규)": "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400",
-  "대기(기존)": "bg-gray-50 dark:bg-gray-950/30 border-gray-100 dark:border-gray-900/50 hover:bg-gray-100 dark:hover:bg-gray-900/50 text-gray-500 dark:text-gray-400",
+  "신규": "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400",
+  "대기": "bg-gray-50 dark:bg-gray-950/30 border-gray-100 dark:border-gray-900/50 hover:bg-gray-100 dark:hover:bg-gray-900/50 text-gray-500 dark:text-gray-400",
   진행: "bg-blue-50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400",
   완료: "bg-green-50 dark:bg-green-950/30 border-green-100 dark:border-green-900/50 hover:bg-green-100 dark:hover:bg-green-900/50 text-green-600 dark:text-green-400",
   지연: "bg-red-50 dark:bg-red-950/30 border-red-100 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400",
   보류: "bg-orange-50 dark:bg-orange-950/30 border-orange-100 dark:border-orange-900/50 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-orange-600 dark:text-orange-400",
 };
 
-const STATUS_ORDER = ["대기(신규)", "대기(기존)", "진행", "완료", "지연", "보류"] as const;
+const STATUS_ORDER = ["신규", "대기", "진행", "완료", "지연", "보류"] as const;
 
 export default function PersonGrid({ week, status, product, region, hasFilter = false, onResetFilters }: PersonGridProps) {
   const params = {
@@ -153,9 +153,9 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
               {/* Status Counts — 대기 분리: 신규/기존 */}
               <div className="grid grid-cols-6 gap-2">
                 {STATUS_ORDER.map((status) => {
-                  const count = status === "대기(신규)"
+                  const count = status === "신규"
                     ? (person.pendingNew ?? 0)
-                    : status === "대기(기존)"
+                    : status === "대기"
                       ? (person.pendingExisting ?? 0)
                       : (person.statusCounts[status] ?? 0);
                   return (
