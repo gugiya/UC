@@ -11,7 +11,14 @@ import {
 const router: IRouter = Router();
 
 const SPREADSHEET_ID = "1otI3nSrCXhyfvMvI_0PcP42YoWvCleb_D83c0YdrYNM";
+const auth = new google.auth.GoogleAuth({
+  scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+});
 
+const sheets = google.sheets({
+  version: "v4",
+  auth,
+});
 interface CacheEntry<T> {
   data: T;
   fetchedAt: number;
@@ -131,13 +138,14 @@ function compareWeeks(a: string, b: string): number {
 
 async function fetchProjects(): Promise<SheetRow[]> {
   return getCached("sheet_projects", async () => {
-    const connectors = new ReplitConnectors();
-    const res = await connectors.proxy(
-      "google-sheet",
-      `/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("원본데이터!A1:BZ2000")}`,
-      { method: "GET" }
-    );
-    const data = (await res.json()) as SheetValuesResponse;
+    const response = await sheets.spreadsheets.values.get({
+  spreadsheetId: SPREADSHEET_ID,
+  range: "원본데이터!A1:BZ2000",
+});
+
+const data = {
+  values: response.data.values ?? [],
+} as SheetValuesResponse;
     const rows = (data.values ?? []).slice(1).filter((r) => r[0]);
     sheetFetchedAt = Date.now();
 

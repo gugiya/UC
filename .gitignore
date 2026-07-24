@@ -47,3 +47,12 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Local environment files
+.env
+*.env
+
+# Google service account credentials
+credentials/
+artifacts/api-server/credentials/
+
