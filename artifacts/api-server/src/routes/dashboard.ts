@@ -12,6 +12,7 @@ const router: IRouter = Router();
 
 const SPREADSHEET_ID = "1otI3nSrCXhyfvMvI_0PcP42YoWvCleb_D83c0YdrYNM";
 const auth = new google.auth.GoogleAuth({
+  keyFile: process.env.GOOGLE_APPLICATION_CREDENTIALS,
   scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
 });
 
