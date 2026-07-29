@@ -42,6 +42,7 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
   const { data: persons, isLoading } = useGetByPerson(params, {
     query: { enabled: !!week, queryKey: getGetByPersonQueryKey(params) },
   });
+console.log("PERSONS API =", persons);
 
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);

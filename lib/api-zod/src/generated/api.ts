@@ -113,7 +113,7 @@ export const GetProjectsResponseItem = zod.object({
   "regionFull": zod.string().optional().describe('AT열 원본 이동지역 값 전체 (예 \"경남\/사천시\")'),
   "contractedHours": zod.number().optional(),
   "investedHours": zod.number().optional(),
-  "travelDistance": zod.string().optional().describe('BW열 이동거리 (장거리\/중거리\/단거리)'),
+  "travelDistance": zod.string().optional().describe('BX열 이동거리 (장거리\/중거리\/단거리)'),
   "constructionReceiptDate": zod.string().optional().describe('AA열 구축접수일 (YYYY년 MM월 N주차 형식)')
 })
 export const GetProjectsResponse = zod.array(GetProjectsResponseItem)

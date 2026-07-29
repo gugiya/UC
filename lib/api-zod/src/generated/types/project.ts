@@ -25,7 +25,7 @@ export interface Project {
   regionFull?: string;
   contractedHours?: number;
   investedHours?: number;
-  /** BW열 이동거리 (장거리/중거리/단거리) */
+  /** BX열 이동거리 (장거리/중거리/단거리) */
   travelDistance?: string;
   /** AA열 구축접수일 (YYYY년 MM월 N주차 형식) */
   constructionReceiptDate?: string;

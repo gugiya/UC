@@ -64,7 +64,7 @@ interface SheetRow {
   region: string;
   // AT열(index 45) "/" 뒷부분 상세 지역 (예: "경남 사천시") — 프로젝트 상세에서만 사용
   regionFull: string;
-  // BW열(index 74): 이동거리 (장거리/중거리/단거리)
+  // BX열(index 75): 이동거리 (장거리/중거리/단거리)
   travelDistance: string;
   // AA열(index 26): 구축접수일 ("YYYY-MM-DD" 날짜 형식)
   constructionReceiptDate: string;
@@ -83,18 +83,36 @@ function extractRegionDetail(raw: string): string {
 }
 
 // "YYYY년 MM월 N주차" → 해당 주차의 월요일~uae08요일 (YYYY-MM-DD)
-function getWeekRange(weekLabel: string): { monday: string; friday: string } | null {
-  const m = weekLabel.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*주차/);
+function getWeekRange(
+  weekLabel: string,
+): { monday: string; friday: string } | null {
+
+  // 형식1 : 2026.07.20~07.24
+  let m = weekLabel.match(
+    /^(\d{4})\.(\d{2})\.(\d{2})~(\d{2})\.(\d{2})$/,
+  );
+
+  if (m) {
+    return {
+      monday: `${m[1]}-${m[2]}-${m[3]}`,
+      friday: `${m[1]}-${m[4]}-${m[5]}`,
+    };
+  }
+
+  // 형식2 : 2026년 7월 4주차
+  m = weekLabel.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*주차/);
+
   if (!m) return null;
+
   const year = Number(m[1]);
   const month = Number(m[2]);
   const weekNum = Number(m[3]);
 
   const firstDay = new Date(year, month - 1, 1);
-  const firstDayWeekday = firstDay.getDay(); // 0=일, 1=월, ..., 6=토
+  const firstDayWeekday = firstDay.getDay();
 
-  // 해당 월의 첫 번째 월요일
   let firstMonday: Date;
+
   if (firstDayWeekday === 1) {
     firstMonday = firstDay;
   } else if (firstDayWeekday === 0) {
@@ -105,17 +123,17 @@ function getWeekRange(weekLabel: string): { monday: string; friday: string } | n
 
   const monday = new Date(firstMonday);
   monday.setDate(firstMonday.getDate() + (weekNum - 1) * 7);
+
   const friday = new Date(monday);
   friday.setDate(monday.getDate() + 4);
 
-  const fmt = (d: Date) => {
-    const y = d.getFullYear();
-    const mo = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${mo}-${day}`;
-  };
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-  return { monday: fmt(monday), friday: fmt(friday) };
+  return {
+    monday: fmt(monday),
+    friday: fmt(friday),
+  };
 }
 
 // AA열 YYYY-MM-DD 날짜가 주차 범위(?) 월요일~uae08요일)에 포함되는지
@@ -156,7 +174,7 @@ const data = {
       projectCode: r[2] ?? "",
       customer: r[3] ?? "",
       pm: r[12] ?? "",
-      status: r[68]?.trim() || "대기",  // BQ열 개인진행 (빈값=대기)
+      status: r[69]?.trim() || "대기",  // BR열 개인진행 (빈값=대기)
       product: r[7] ?? "",
       module: r[10] ?? "",
       progressStandard: r[24] ?? "",
@@ -164,11 +182,11 @@ const data = {
       constructionStartDate: r[28] ?? "",
       constructionEndDate: r[30] ?? "",
       constructionType: r[25] ?? "",
-      contractedHours: parseFloat(r[70] ?? "0") || 0,  // BS열 표준공수
-      investedHours: parseFloat(r[71] ?? "0") || 0,   // BT열 투입공수
+      contractedHours: parseFloat(r[71] ?? "0") || 0,  // BT열 표준공수
+      investedHours: parseFloat(r[72] ?? "0") || 0,   // BU열 투입공수
       region: extractRegion(r[45] ?? ""),
       regionFull: extractRegionDetail(r[45] ?? ""),
-      travelDistance: r[74]?.trim() ?? "",
+      travelDistance: r[75]?.trim() ?? "",
       constructionReceiptDate: (r[26] ?? "").trim(),
     }));
   });
@@ -282,7 +300,7 @@ router.get("/dashboard/by-person", async (req, res) => {
         .sort((a, b) => b[1] - a[1])
         .map(([type, count]) => ({ type, count }));
 
-      // BW열 이동거리 집계
+      // BX열 이동거리 집계
       const tdMap = new Map<string, number>();
       for (const p of myProjects) {
         if (p.travelDistance) {
@@ -364,6 +382,7 @@ router.get("/dashboard/projects", async (req, res) => {
       contractedHours: p.contractedHours,
       investedHours: p.investedHours,
       travelDistance: p.travelDistance,
+      constructionReceiptDate: p.constructionReceiptDate,
     }));
 
     res.json(result);

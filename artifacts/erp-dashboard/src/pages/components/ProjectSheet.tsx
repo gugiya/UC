@@ -61,6 +61,7 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 const STATUS_RANK: Record<string, number> = { 대기: 0, 진행: 1, 완료: 2, 지연: 3, 보류: 4 };
 
 export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, travelDistanceFilter, projectCodeFilter, onClose }: ProjectSheetProps) {
+console.log("DEBUG week =", week);
   const isOpen = open;
 
   const [activeStatus, setActiveStatus] = useState<string>("전체");
@@ -86,12 +87,34 @@ export default function ProjectSheet({ open, person, week, statusFilter, regionF
   );
 
   const displayed = useMemo(() => {
+console.log("DEBUG activeStatus =", activeStatus); //추가 
+    console.log("DEBUG allProjects =", allProjects); //추가 
+console.log(
+  "DEBUG JSON first project =",
+  JSON.stringify(allProjects?.[0], null, 2)
+);
+
     if (!allProjects) return [];
     let list: typeof allProjects;
     if (activeStatus === "전체") {
       list = [...allProjects];
-    } else if (activeStatus === "신규") {
-      list = allProjects.filter((p) => p.status === "대기" && isReceiptInWeek(p.constructionReceiptDate ?? "", week));
+
+} else if (activeStatus === "신규") {
+
+  console.log(
+    "샘플 데이터",
+    allProjects.slice(0, 10).map(p => p.constructionReceiptDate)
+  );
+
+console.log("DEBUG allProjects =", allProjects);
+console.log("첫번째 프로젝트 키값 =", Object.keys(allProjects?.[0] || {}));
+
+  list = allProjects.filter((p) =>
+    isReceiptInWeek(p.constructionReceiptDate ?? "", week)
+  );
+
+  console.log("신규 결과 =", list.length);
+
     } else if (activeStatus === "대기") {
       list = allProjects.filter((p) => p.status === "대기" && !isReceiptInWeek(p.constructionReceiptDate ?? "", week));
     } else {

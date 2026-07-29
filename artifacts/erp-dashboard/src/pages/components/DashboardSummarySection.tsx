@@ -18,11 +18,20 @@ export default function DashboardSummarySection({ week }: DashboardSummarySectio
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetStatus, setSheetStatus] = useState<string | null>(null);
 
-  const openSheet = (status: string | null) => {
-    // "신규접수" 및 기타 정의되지 않은 상태는 전체 목록 열기
-    setSheetStatus(status && ["대기", "진행", "완료", "지연", "보류"].includes(status) ? status : null);
-    setSheetOpen(true);
-  };
+const openSheet = (status: string | null) => {
+  const filterStatus =
+    status && ["신규접수", "대기", "진행", "완료", "지연", "보류"].includes(status)
+      ? status === "신규접수"
+        ? "신규"
+        : status
+      : null;
+
+  setSheetStatus(filterStatus);
+  setSheetOpen(true);
+};
+  //수정   setSheetStatus(status && ["대기", "진행", "완료", "지연", "보류"].includes(status) ? status : null);
+  //  setSheetOpen(true);
+  //};
 
   if (isLoading || !summary) {
     return (
