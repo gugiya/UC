@@ -8,7 +8,7 @@ import {
   useGetDashboardSummary,
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, BarChart3, X } from "lucide-react";
@@ -19,6 +19,7 @@ import DashboardCharts from "./components/DashboardCharts";
 import AdminAccessDialog from "./components/AdminAccessDialog";
 import SearchBar from "./components/SearchBar";
 import ExportButton from "./components/ExportButton";
+import ViewCardTabs from "./components/ViewCardTabs";
 
 const ALL = "__all__";
 const STATUS_OPTIONS = ["대기", "진행", "완료", "지연", "보류"] as const;
@@ -99,8 +100,38 @@ export default function Dashboard() {
             </section>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              {/* 검색 · 필터 · 내보내기 · 탭 전환 통합 툴바 (한 줄) */}
-              <div className="flex flex-wrap items-center gap-2">
+              {/* 화면 전환 카드 탭 */}
+              <ViewCardTabs
+                ariaLabel="구축현황 보기 전환"
+                active={activeTab as "cards" | "list" | "charts"}
+                onChange={setActiveTab}
+                tabs={[
+                  {
+                    key: "cards",
+                    label: "현황",
+                    description: "담당자별 진행률 · 상태 · 이동지역/거리 카드",
+                    icon: LayoutGrid,
+                    chip: summary ? `담당자 ${summary.totalPersons}명` : null,
+                  },
+                  {
+                    key: "list",
+                    label: "목록",
+                    description: "프로젝트 전체 목록 · 검색 · 엑셀 내보내기",
+                    icon: List,
+                    chip: summary ? `${summary.totalProjects}건` : null,
+                  },
+                  {
+                    key: "charts",
+                    label: "그래프",
+                    description: "상태 · 제품 · 지역별 분포 차트",
+                    icon: BarChart3,
+                    chip: "차트 보기",
+                  },
+                ]}
+              />
+
+              {/* 검색 · 필터 · 내보내기 툴바 */}
+              <div className="mt-5 flex flex-wrap items-center gap-2">
                 <div className="w-full sm:w-56 lg:w-64">
                   <SearchBar week={selectedWeek} />
                 </div>
@@ -159,17 +190,6 @@ export default function Dashboard() {
                   </>
                 )}
 
-                <TabsList className="sm:ml-auto">
-                  <TabsTrigger value="cards" className="gap-1.5">
-                    <LayoutGrid size={15} /> 현황
-                  </TabsTrigger>
-                  <TabsTrigger value="list" className="gap-1.5">
-                    <List size={15} /> 목록
-                  </TabsTrigger>
-                  <TabsTrigger value="charts" className="gap-1.5">
-                    <BarChart3 size={15} /> 그래프
-                  </TabsTrigger>
-                </TabsList>
               </div>
 
               {/* 프롬프트 분석 UI는 추후 재활성화를 위해 컴포넌트를 보존하고 숨김 처리합니다. */}
