@@ -6,7 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Calendar, LayoutDashboard, ShieldCheck, RefreshCw, Gauge, Users } from "lucide-react";
+import { Calendar, ShieldCheck, RefreshCw, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import UcSectionTabs from "./UcSectionTabs";
 
 interface DashboardHeaderProps {
   weeks: string[];
@@ -17,6 +19,7 @@ interface DashboardHeaderProps {
   onRefreshClick: () => void;
   isRefreshing: boolean;
   dataFetchedAt?: string;
+  inProgressCount?: number;
 }
 
 function formatFetchedAt(iso?: string): string | null {
@@ -58,22 +61,40 @@ function formatWeekLabel(
   );
 }
 
-export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick, onRefreshClick, isRefreshing, dataFetchedAt }: DashboardHeaderProps) {
+export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isLoading, onAdminClick, onRefreshClick, isRefreshing, dataFetchedAt, inProgressCount }: DashboardHeaderProps) {
   const access = useUcAccess();
-  const { department } = useDashboardDepartment();
+  const { department, request } = useDashboardDepartment();
   const fetchedLabel = formatFetchedAt(dataFetchedAt);
+  // 업무 CAPA 탭 배지: 같은 주차·부서의 평균 CAPA
+  const { data: capaAverage } = useQuery({
+    queryKey: ["/api/capa/summary", "tab-badge", selectedWeek, department],
+    enabled: !!selectedWeek,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const response = await fetch(`/api/capa/summary?week=${encodeURIComponent(selectedWeek)}`, {
+        ...request,
+        credentials: "same-origin",
+      });
+      if (!response.ok) return null;
+      const result = (await response.json()) as { persons?: Array<{ capa: number | null }> };
+      const persons = result.persons ?? [];
+      if (persons.length === 0) return null;
+      return persons.reduce((sum, person) => sum + (person.capa ?? 0), 0) / persons.length;
+    },
+  });
   return (
     <header className="sticky top-0 z-30 w-full border-b bg-card/80 backdrop-blur-md">
-      <div className="container mx-auto px-4 min-h-16 py-3 max-w-7xl flex flex-wrap gap-3 items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center text-primary">
-            <LayoutDashboard size={18} strokeWidth={2.5} />
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground">
-            {department || access?.department || "전체 부서"} 구축현황
-          </h1>
-        </div>
-        
+      <div className="container mx-auto px-4 pt-2 max-w-7xl border-b border-border/60">
+        <UcSectionTabs
+          active="build"
+          title={department || access?.department || "전체 부서"}
+          week={selectedWeek}
+          department={department}
+          buildBadge={inProgressCount === undefined ? null : `진행 ${inProgressCount}`}
+          capaBadge={capaAverage == null ? null : `평균 ${capaAverage.toFixed(1)}%`}
+        />
+      </div>
+      <div className="container mx-auto px-4 py-3 max-w-7xl flex flex-wrap gap-3 items-center justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground whitespace-nowrap">부서 조회</span>
@@ -135,23 +156,6 @@ export default function DashboardHeader({ weeks, selectedWeek, onWeekChange, isL
               <p>원본데이터를 새로고침하겠습니다</p>
             </TooltipContent>
           </Tooltip>
-          <Link
-            href={`/capa?week=${encodeURIComponent(
-              selectedWeek,
-            )}${department ? `&department=${encodeURIComponent(department)}` : ""}`}
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-            >
-              <Gauge size={16} />
-              <span className="hidden sm:inline">
-                업무 CAPA
-              </span>
-            </Button>
-          </Link>
-
           {access?.role === "admin" && <Button variant="outline" size="sm" asChild><Link href="/admin/team-members"><Users size={16} className="mr-1.5" /><span className="hidden sm:inline">팀원 관리</span></Link></Button>}
           {access?.role === "admin" && <Button
             variant="outline"

@@ -8,7 +8,11 @@ import {
 } from "react";
 import { Link } from "wouter";
 import {
-  ArrowLeft,
+  getGetDashboardSummaryQueryKey,
+  useGetDashboardSummary,
+} from "@workspace/api-client-react";
+import UcSectionTabs from "./components/UcSectionTabs";
+import {
   CalendarDays,
   Calculator,
   ChevronDown,
@@ -310,6 +314,7 @@ export default function Capa() {
       ? initialQuery.get("mode") as "date" | "month" : "week";
   const { department, request: departmentRequest } = useDashboardDepartment();
   const departmentQuery = department ? `?department=${encodeURIComponent(department)}` : "";
+
   const fetchCapa = (input: string, options: RequestInit = {}) => {
     const headers = new Headers(departmentRequest.headers);
     new Headers(options.headers).forEach((value,key) => headers.set(key,value));
@@ -419,6 +424,21 @@ export default function Capa() {
   const [trendLoading, setTrendLoading] =
     useState(false);
 
+  // 구축현황 탭 배지: 같은 주차·부서의 진행 건수
+  const { data: buildSummary } = useGetDashboardSummary(
+    { week: selectedWeek },
+    {
+      request: departmentRequest,
+      query: {
+        enabled: !!selectedWeek,
+        queryKey: [
+          ...getGetDashboardSummaryQueryKey({ week: selectedWeek }),
+          departmentRequest.headers ?? {},
+        ],
+        retry: false,
+      },
+    },
+  );
   async function loadSummary(
     week = "",
     range?: {
@@ -2267,34 +2287,19 @@ export default function Capa() {
   return (
     <div className="min-h-[100dvh] bg-background">
       <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur-md">
-        <div className="container mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <Link href={departmentQuery ? `/${departmentQuery}` : "/"}>
-              <Button
-                variant="ghost"
-                size="icon"
-                title="구축현황으로 돌아가기"
-              >
-                <ArrowLeft size={18} />
-              </Button>
-            </Link>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Database size={19} />
-            </div>
-
-            <div>
-              <h1 className="text-lg font-bold">
-                {department || access?.department || "전체 부서"} 업무 CAPA분석
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                {data?.week ||
-                  "투입공수 분석"}
-              </p>
-            </div>
+        <div className="container mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 pb-3">
+          <div className="w-full border-b border-border/60 pt-2">
+            <UcSectionTabs
+              active="capa"
+              title={department || access?.department || "전체 부서"}
+              week={data?.week ?? selectedWeek}
+              department={department}
+              buildBadge={buildSummary ? `진행 ${buildSummary.statusCounts["진행"] || 0}` : null}
+              capaBadge={persons.length > 0 ? `평균 ${averageCapa.toFixed(1)}%` : null}
+            />
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground whitespace-nowrap">부서 조회</span>
               <Select value={department || access?.department || "__all_departments__"} disabled={!(access?.canSelectDepartment ?? access?.role === "admin")} onValueChange={value => {

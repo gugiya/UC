@@ -63,7 +63,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (weeks && weeks.length > 0 && !selectedWeek) {
-      setSelectedWeek(weeks[weeks.length - 1]);
+      // 업무 CAPA 탭에서 넘어온 주차가 있으면 그대로 이어서 조회
+      const requested = new URLSearchParams(window.location.search).get("week") ?? "";
+      setSelectedWeek(weeks.includes(requested) ? requested : weeks[weeks.length - 1]);
     }
   }, [weeks, selectedWeek]);
 
@@ -78,6 +80,7 @@ export default function Dashboard() {
         onRefreshClick={handleRefresh}
         isRefreshing={isRefreshing}
         dataFetchedAt={summary?.dataFetchedAt}
+        inProgressCount={summary ? (summary.statusCounts["진행"] || 0) : undefined}
       />
       <AdminAccessDialog open={adminOpen} onOpenChange={setAdminOpen} onSynced={(week) => {
         setSelectedWeek(week);
