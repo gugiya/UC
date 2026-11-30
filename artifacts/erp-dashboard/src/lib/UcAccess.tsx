@@ -54,7 +54,7 @@ function UcLogin({gateError,onLoggedIn}:{gateError:GateError|null;onLoggedIn:()=
   <Card className="w-full max-w-sm border-slate-200 shadow-lg">
    <CardHeader className="space-y-4 text-center">
     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white"><BarChart3 className="h-6 w-6"/></div>
-    <div><CardTitle className="text-xl text-slate-900">ERP 구축현황 대시보드</CardTitle><CardDescription className="mt-2">등록된 인원만 이용할 수 있습니다.</CardDescription></div>
+    <div><CardTitle className="text-xl text-slate-900">Amaranth10 구축현황 대시보드</CardTitle><CardDescription className="mt-2">등록된 인원만 이용할 수 있습니다.</CardDescription></div>
    </CardHeader>
    <CardContent>
     <form className="space-y-4" onSubmit={submit}>
