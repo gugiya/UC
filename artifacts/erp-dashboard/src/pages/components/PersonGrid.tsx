@@ -1,3 +1,5 @@
+import { useDashboardDepartment } from "@/lib/dashboardDepartment";
+import { useCompletionCounts } from "@/lib/useCompletionCounts";
 import React, { useState } from "react";
 import {
   useGetByPerson,
@@ -13,6 +15,7 @@ import ProjectSheet from "./ProjectSheet";
 
 interface PersonGridProps {
   week: string;
+  view?: "cards" | "list";
   status?: string;
   product?: string;
   region?: string;
@@ -31,7 +34,8 @@ const STATUS_STYLES: Record<string, string> = {
 
 const STATUS_ORDER = ["신규", "대기", "진행", "완료", "지연", "보류"] as const;
 
-export default function PersonGrid({ week, status, product, region, hasFilter = false, onResetFilters }: PersonGridProps) {
+export default function PersonGrid({ week, view = "cards", status, product, region, hasFilter = false, onResetFilters }: PersonGridProps) {
+  const { request } = useDashboardDepartment();
   const params = {
     week,
     ...(status ? { status } : {}),
@@ -40,10 +44,15 @@ export default function PersonGrid({ week, status, product, region, hasFilter = 
   };
 
   const { data: persons, isLoading } = useGetByPerson(params, {
-    query: { enabled: !!week, queryKey: getGetByPersonQueryKey(params) },
+    request,
+    query: { enabled: !!week, queryKey: [...getGetByPersonQueryKey(params), request.headers ?? {}] },
   });
-console.log("PERSONS API =", persons);
 
+
+  const completion = useCompletionCounts(week, { enabled: view === "cards" && (!status || status === "완료"), product, region });
+
+  const [personSearch, setPersonSearch] = useState("");
+  const [sort, setSort] = useState("name");
   const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
@@ -97,8 +106,24 @@ console.log("PERSONS API =", persons);
     );
   }
 
+  const displayedPersons = [...persons]
+    .filter((person) => person.name.toLocaleLowerCase().includes(personSearch.trim().toLocaleLowerCase()))
+    .sort((a, b) => sort === "total" ? b.total - a.total
+      : sort === "progress" ? b.progressRate - a.progressRate
+      : sort === "delay" ? (b.statusCounts["지연"] ?? 0) - (a.statusCounts["지연"] ?? 0)
+      : a.name.localeCompare(b.name, "ko"));
+
   return (
     <>
+      {view === "list" && (
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <h3 className="font-semibold mr-auto">담당자별 구축현황 <span className="text-sm font-normal text-muted-foreground ml-2">{displayedPersons.length}명 · {displayedPersons.reduce((sum, person) => sum + person.total, 0)}건</span></h3>
+          <input aria-label="목록 담당자 검색" placeholder="담당자 검색" value={personSearch} onChange={(e) => setPersonSearch(e.target.value)} className="h-9 w-40 rounded-md border border-input bg-background px-3 text-sm" />
+          <select aria-label="목록 정렬" value={sort} onChange={(e) => setSort(e.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+            <option value="name">담당자순</option><option value="total">담당 건수순</option><option value="progress">진행률순</option><option value="delay">지연 많은 순</option>
+          </select>
+        </div>
+      )}
       {persons.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground border border-dashed border-border rounded-xl">
           <p className="text-sm">선택한 필터에 해당하는 담당자가 없습니다.</p>
@@ -107,6 +132,34 @@ console.log("PERSONS API =", persons);
               <X size={14} /> 필터 초기화
             </Button>
           )}
+        </div>
+      ) : view === "list" ? (
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm whitespace-nowrap">
+              <caption className="sr-only">담당자별 구축 건수, 진행률, 상태, 방문지역 및 이동거리. 건수와 지역을 누르면 프로젝트 상세를 확인할 수 있습니다.</caption>
+              <thead className="bg-muted/40 text-muted-foreground text-xs">
+                <tr>{["담당자", "전체", "진행률", ...STATUS_ORDER, "방문지역", "이동거리"].map((label) => <th key={label} scope="col" className="px-3 py-4 font-medium text-center first:text-left first:pl-5">{label}</th>)}</tr>
+              </thead>
+              <tbody>
+                {displayedPersons.map((person) => (
+                  <tr key={person.name} className="border-t border-border hover:bg-muted/20" data-testid={`row-person-${person.name}`}>
+                    <th scope="row" className="pl-5 pr-3 py-4 text-left"><button className="font-semibold hover:text-primary hover:underline" onClick={() => openAll(person.name)}>{person.name}</button></th>
+                    <td className="px-3 py-4 text-center"><button className="font-semibold hover:text-primary hover:underline" aria-label={`${person.name} 전체 ${person.total}건 상세`} onClick={() => openAll(person.name)}>{person.total}</button></td>
+                    <td className="px-3 py-4"><div className="flex items-center gap-2 min-w-28"><Progress value={person.progressRate} className="h-2 w-16" /><span className="text-primary font-semibold tabular-nums">{Math.round(person.progressRate)}%</span></div></td>
+                    {STATUS_ORDER.map((status) => {
+                      const count = status === "신규" ? person.pendingNew ?? 0 : status === "대기" ? person.pendingExisting ?? 0 : person.statusCounts[status] ?? 0;
+                      return <td key={status} className="px-2 py-4 text-center"><button aria-label={`${person.name} ${status} ${count}건 상세`} className={`rounded-md border px-2.5 py-1 font-semibold tabular-nums ${STATUS_STYLES[status]}`} onClick={(e) => openByStatus(person.name, status, e)}>{count}</button></td>;
+                    })}
+                    <td className="px-3 py-4"><div className="flex flex-wrap gap-1 max-w-48">{person.topRegions.length ? person.topRegions.map((r) => <button key={r.region} className="rounded bg-muted px-2 py-1 text-xs hover:text-primary" onClick={(e) => openByRegion(person.name, r.region, e)} aria-label={`${person.name} ${r.region} ${r.count}건 상세`}>{r.region} <span className="text-muted-foreground">{r.count}</span></button>) : <span className="text-muted-foreground">—</span>}</div></td>
+                    <td className="px-3 py-4"><div className="flex gap-1">{(["장거리", "중거리", "단거리"] as const).map((distance) => <button key={distance} className={`rounded px-2 py-1 text-xs ${distance === "장거리" ? "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400" : distance === "중거리" ? "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400" : "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400"}`} aria-label={`${person.name} ${distance} ${person.travelDistanceCounts?.[distance] ?? 0}건 상세`} onClick={(e) => openByTravelDistance(person.name, distance, e)}>{distance} {person.travelDistanceCounts?.[distance] ?? 0}</button>)}</div></td>
+                  </tr>
+                ))}
+                {displayedPersons.length === 0 && <tr><td colSpan={11} className="py-12 text-center text-muted-foreground">검색한 담당자가 없습니다. <button className="text-primary underline" onClick={() => setPersonSearch("")}>검색 초기화</button></td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-5 py-3 text-xs text-muted-foreground border-t border-border">진행률: 표준공수 대비 · 상태별 건수, 지역, 이동거리를 누르면 상세를 확인할 수 있습니다.</p>
         </div>
       ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -171,6 +224,23 @@ console.log("PERSONS API =", persons);
                   );
                 })}
               </div>
+
+              <button
+                type="button"
+                onClick={(e) => openByStatus(person.name, "완료", e)}
+                className="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-lg border border-green-200 bg-green-100 px-2 py-2 text-xs text-green-900 tabular-nums transition-colors hover:bg-green-200 dark:border-green-800 dark:bg-green-950/70 dark:text-green-200 dark:hover:bg-green-900"
+              >
+                <span className="whitespace-nowrap font-medium">완료 세부내용 :</span>
+                <span className="whitespace-nowrap">
+                  프로젝트완료 <strong>{!person.statusCounts["완료"] ? 0 : completion?.byPerson.get(person.name)?.construction ?? "—"}</strong>,
+                </span>
+                <span className="whitespace-nowrap">
+                  개인완료 <strong>{!person.statusCounts["완료"] ? 0 : completion?.byPerson.get(person.name)?.personal ?? "—"}</strong>
+                </span>
+                {!!completion?.byPerson.get(person.name)?.unknown && (
+                  <span className="basis-full text-muted-foreground">구축 상태 미확인 {completion.byPerson.get(person.name)?.unknown}건</span>
+                )}
+              </button>
 
               {/* Regions — 항상 2줄 높이 확보 */}
               <div className="pt-4 border-t border-border">

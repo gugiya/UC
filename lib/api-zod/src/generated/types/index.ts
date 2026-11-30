@@ -24,4 +24,5 @@ export * from './refreshResult';
 export * from './regionCount';
 export * from './regionStat';
 export * from './statusCounts';
+export * from './syncProjectsResult';
 export * from './weeklyTrendPoint';

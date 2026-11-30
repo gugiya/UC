@@ -56,3 +56,7 @@ Thumbs.db
 credentials/
 artifacts/api-server/credentials/
 
+
+# Local env variants and manual backup copies
+.env.*
+*.backup-*

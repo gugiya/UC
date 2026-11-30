@@ -8,4 +8,5 @@
 
 export interface AdminAccessResult {
   url: string;
+  token: string;
 }

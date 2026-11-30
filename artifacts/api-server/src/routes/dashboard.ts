@@ -1,5 +1,9 @@
+import { pool } from "@workspace/db";
 import { Router, type IRouter } from "express";
+import { applyTeamMemberScope } from "../lib/team-member-scope";
 import { google } from "googleapis";
+import { randomBytes } from "node:crypto";
+import { synchronizeProjects, ProjectSyncValidationError } from "../lib/project-sync";
 import {
   GetDashboardSummaryQueryParams,
   GetByPersonQueryParams,
@@ -13,7 +17,7 @@ const router: IRouter = Router();
 const SPREADSHEET_ID = "1otI3nSrCXhyfvMvI_0PcP42YoWvCleb_D83c0YdrYNM";
 const auth = new google.auth.GoogleAuth({
   keyFile: process.env.GOOGLE_APPLICATION_CREDENTIALS,
-  scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+  scopes: ["https://www.googleapis.com/auth/spreadsheets"],
 });
 
 const sheets = google.sheets({
@@ -44,13 +48,14 @@ interface SheetValuesResponse {
   values?: string[][];
 }
 
-interface SheetRow {
+export interface SheetRow {
   week: string;
   person: string;
   projectCode: string;
   customer: string;
   pm: string;
   status: string;
+  constructionStatus?: string;
   product: string;
   module: string;
   progressStandard: string;
@@ -89,13 +94,13 @@ function getWeekRange(
 
   // 형식1 : 2026.07.20~07.24
   let m = weekLabel.match(
-    /^(\d{4})\.(\d{2})\.(\d{2})~(\d{2})\.(\d{2})$/,
+    /^(\d{4})\.(\d{2})\.(\d{2})~(?:(\d{4})\.)?(\d{2})\.(\d{2})$/,
   );
 
   if (m) {
     return {
       monday: `${m[1]}-${m[2]}-${m[3]}`,
-      friday: `${m[1]}-${m[4]}-${m[5]}`,
+      friday: `${m[4] ?? m[1]}-${m[5]}-${m[6]}`,
     };
   }
 
@@ -155,11 +160,11 @@ function compareWeeks(a: string, b: string): number {
   return ay - by || am - bm || aw - bw || a.localeCompare(b);
 }
 
-async function fetchProjects(): Promise<SheetRow[]> {
-  return getCached("sheet_projects", async () => {
+export async function fetchProjects(): Promise<SheetRow[]> {
+  const projects = await getCached("sheet_projects", async () => {
     const response = await sheets.spreadsheets.values.get({
   spreadsheetId: SPREADSHEET_ID,
-  range: "원본데이터!A1:BZ2000",
+  range: "원본데이터!A1:BZ",
 });
 
 const data = {
@@ -175,6 +180,7 @@ const data = {
       customer: r[3] ?? "",
       pm: r[12] ?? "",
       status: r[69]?.trim() || "대기",  // BR열 개인진행 (빈값=대기)
+      constructionStatus: r[13]?.trim() || undefined, // N열 구축상태
       product: r[7] ?? "",
       module: r[10] ?? "",
       progressStandard: r[24] ?? "",
@@ -190,6 +196,7 @@ const data = {
       constructionReceiptDate: (r[26] ?? "").trim(),
     }));
   });
+  return applyTeamMemberScope(projects);
 }
 
 // GET /api/dashboard/weeks
@@ -370,6 +377,7 @@ router.get("/dashboard/projects", async (req, res) => {
       customer: p.customer,
       pm: p.pm,
       status: p.status,
+      constructionStatus: p.constructionStatus,
       product: p.product,
       module: p.module,
       progressStandard: p.progressStandard,
@@ -493,6 +501,79 @@ router.post("/dashboard/refresh", (req, res) => {
   res.json({ ok: true });
 });
 
+export const adminSessions = new Map<string, number>();
+let syncInProgress = false;
+
+router.get("/admin/sync-targets", async (req,res) => {
+  if(res.locals.ucScope?.role !== "admin") {res.status(403).json({error:"UC 전체 관리자만 확인할 수 있습니다."});return;}
+  try {
+    const result = await pool.query("SELECT count(DISTINCT btrim(name))::integer AS count FROM team_members");
+    res.json({count:result.rows[0].count});
+  } catch(err) { req.log.error({err},"Sync target lookup failed");res.status(500).json({error:"동기화 대상 인원을 확인하지 못했습니다."}); }
+});
+
+router.post("/admin/sync", async (req, res) => {
+  const token = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+  if ((adminSessions.get(token) ?? 0) <= Date.now()) {
+    adminSessions.delete(token);
+    res.status(401).json({ error: "관리자 인증이 만료되었습니다. 다시 인증해주세요." });
+    return;
+  }
+  if (syncInProgress) {
+    res.status(409).json({ error: "동기화가 진행 중입니다. 잠시 후 다시 확인해주세요." });
+    return;
+  }
+  syncInProgress = true;
+  try {
+    const members = (await pool.query<{name:string}>("SELECT DISTINCT btrim(name) AS name FROM team_members ORDER BY name")).rows.map(member=>member.name);
+    const result = await synchronizeProjects({
+      readExisting: async () => {
+        const response = await sheets.spreadsheets.values.get({
+          spreadsheetId: SPREADSHEET_ID, range: "'원본데이터'!A1:B",
+        });
+        return response.data.values ?? [];
+      },
+      readSource: async (people) => {
+        const sourceId = "1gov64x2onIb0n9jlpEqWxKHWTQ_wC21gO-8TmOXbnBQ";
+        const metadata = await sheets.spreadsheets.get({spreadsheetId:sourceId,fields:"sheets.properties.title"});
+        const titles = new Set(metadata.data.sheets?.map(sheet=>sheet.properties?.title));
+        const available = people.filter(person=>titles.has(person));
+        if(!available.length) return people.map(()=>null);
+        const response = await sheets.spreadsheets.values.batchGet({
+          spreadsheetId: sourceId,
+          ranges: available.map(person => `'${person.replaceAll("'", "''")}'!A1:BW`),
+          valueRenderOption: "FORMATTED_VALUE",
+        });
+        if(response.data.valueRanges?.length !== available.length) throw new ProjectSyncValidationError("직원별 원본 시트 응답 수가 일치하지 않습니다.");
+        const values = new Map(available.map((person,i)=>[person,response.data.valueRanges![i].values ?? []]));
+        return people.map(person=>values.get(person) ?? null);
+      },
+      appendRows: async (rows) => {
+        // Append all validated new employees together; RAW never executes source formulas.
+        await sheets.spreadsheets.values.append({
+          spreadsheetId: SPREADSHEET_ID, range: "'원본데이터'!A:BX",
+          valueInputOption: "RAW", insertDataOption: "INSERT_ROWS",
+          requestBody: { values: rows },
+        });
+      },
+    }, members);
+    cache.clear();
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Project sync failed");
+    if (err instanceof ProjectSyncValidationError) {
+      res.status(422).json({ error: err.message });
+      return;
+    }
+    const code = (err as { code?: number }).code;
+    res.status(500).json({ error: code === 403
+      ? "구글시트 접근 권한이 없습니다. 서버 계정에 원본 시트 조회 권한과 관리용 시트 편집 권한을 설정해주세요."
+      : "동기화에 실패했습니다. 시트 접근 권한과 개인 프로젝트 리스트 구성을 확인한 후 다시 시도해주세요." });
+  } finally {
+    syncInProgress = false;
+  }
+});
+
 // POST /api/admin/sheet-access
 router.post("/admin/sheet-access", (req, res) => {
   // app 에서 'trust proxy' 설정으로 req.ip 가 신뢰 가능한 클라이언트 IP 를 반환
@@ -532,7 +613,13 @@ router.post("/admin/sheet-access", (req, res) => {
   }
 
   adminAttempts.delete(ip);
-  res.json({ url: `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit` });
+  for (const [token, expiresAt] of adminSessions) {
+    if (expiresAt <= now) adminSessions.delete(token);
+  }
+  const token = randomBytes(32).toString("hex");
+  adminSessions.set(token, now + 30 * 60 * 1000);
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ url: `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit?gid=756059077#gid=756059077`, token });
 });
 
 export default router;

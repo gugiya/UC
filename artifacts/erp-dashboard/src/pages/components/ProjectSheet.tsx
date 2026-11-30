@@ -1,3 +1,4 @@
+import { useDashboardDepartment } from "@/lib/dashboardDepartment";
 import React, { useState, useEffect, useMemo } from "react";
 import { useGetProjects, getGetProjectsQueryKey } from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -61,6 +62,7 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 const STATUS_RANK: Record<string, number> = { 대기: 0, 진행: 1, 완료: 2, 지연: 3, 보류: 4 };
 
 export default function ProjectSheet({ open, person, week, statusFilter, regionFilter, travelDistanceFilter, projectCodeFilter, onClose }: ProjectSheetProps) {
+  const { request } = useDashboardDepartment();
 console.log("DEBUG week =", week);
   const isOpen = open;
 
@@ -83,7 +85,7 @@ console.log("DEBUG week =", week);
   const queryParams = { person: person || "", week };
   const { data: allProjects, isLoading } = useGetProjects(
     queryParams,
-    { query: { enabled: isOpen, queryKey: getGetProjectsQueryKey(queryParams) } }
+    { request, query: { enabled: isOpen, queryKey: [...getGetProjectsQueryKey(queryParams), request.headers ?? {}] } }
   );
 
   const displayed = useMemo(() => {
@@ -284,63 +286,82 @@ console.log("첫번째 프로젝트 키값 =", Object.keys(allProjects?.[0] || {
             </div>
           ) : displayed.length > 0 ? (
             <div className="space-y-4">
-              {displayed.map((project, idx) => (
-                <div key={idx} className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <Badge variant="outline" className="font-mono text-xs text-muted-foreground bg-muted/50 border-none mb-1">
-                        {project.projectCode}
-                      </Badge>
-                      <h3 className="text-lg font-bold text-foreground">
-                        {project.customer}
-                        <span className="ml-1.5 text-xs font-normal text-muted-foreground align-middle">
-                          (표준공수 {project.contractedHours ?? 0} / 투입공수 {project.investedHours ?? 0})
-                        </span>
-                      </h3>
-                    </div>
-                    <Badge variant="outline" className={`px-2.5 py-0.5 shrink-0 ${getStatusBadgeColor(project.status)}`}>
-                      {project.status}
-                    </Badge>
-                  </div>
+              {displayed.map((project, idx) => {
+                const showCompletionBadge = Boolean(person) && project.status === "완료";
+                const isConstructionComplete = project.constructionStatus === "완료";
+                const completionLabel = isConstructionComplete
+                  ? "구축완료"
+                  : project.constructionStatus ? "개인완료" : "완료";
+                const completionColor = completionLabel === "개인완료" ? "진행" : "완료";
 
-                  <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <UserCircle2 size={16} />
-                      <span>
-                        PM: <span className="font-medium text-foreground">{project.pm}</span>
-                        {project.person !== project.pm && (
-                          <>
-                            <span className="mx-1.5 text-border">·</span>
-                            담당자: <span className="font-medium text-foreground">{project.person}</span>
-                          </>
-                        )}
-                      </span>
+                return (
+                  <div key={idx} className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <Badge variant="outline" className="font-mono text-xs text-muted-foreground bg-muted/50 border-none mb-1">
+                          {project.projectCode}
+                        </Badge>
+                        <h3 className="text-lg font-bold text-foreground">
+                          {project.customer}
+                          {showCompletionBadge && (
+                            <Badge
+                              variant="outline"
+                              className={`ml-1.5 align-middle whitespace-nowrap ${getStatusBadgeColor(completionColor)}`}
+                            >
+                              {completionLabel}
+                            </Badge>
+                          )}
+                          <span className="ml-1.5 text-xs font-normal text-muted-foreground align-middle">
+                            (표준공수 {project.contractedHours ?? 0} / 투입공수 {project.investedHours ?? 0})
+                          </span>
+                        </h3>
+                      </div>
+                      {!showCompletionBadge && (
+                        <Badge variant="outline" className={`px-2.5 py-0.5 shrink-0 ${getStatusBadgeColor(project.status)}`}>
+                          {project.status}
+                        </Badge>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Banknote size={16} />
-                      <span>수주금액: <span className="font-medium text-foreground">{project.contractAmount}원</span></span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <FileText size={16} />
-                      <span className="truncate" title={project.constructionType}>
-                        구축구분: <span className="font-medium text-foreground">{project.constructionType || "-"}</span>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <MapPin size={16} />
-                      <span>이동지역: <span className="font-medium text-foreground">{project.regionFull || project.region || "-"}</span></span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Calendar size={16} />
-                      <span>구축시작일: <span className="font-medium text-foreground">{project.constructionStartDate || "-"}</span></span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Calendar size={16} />
-                      <span>완료예정일: <span className="font-medium text-foreground">{project.constructionEndDate || "-"}</span></span>
+
+                    <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <UserCircle2 size={16} />
+                        <span>
+                          PM: <span className="font-medium text-foreground">{project.pm}</span>
+                          {project.person !== project.pm && (
+                            <>
+                              <span className="mx-1.5 text-border">·</span>
+                              담당자: <span className="font-medium text-foreground">{project.person}</span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Banknote size={16} />
+                        <span>수주금액: <span className="font-medium text-foreground">{project.contractAmount}원</span></span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <FileText size={16} />
+                        <span className="truncate" title={project.constructionType}>
+                          구축구분: <span className="font-medium text-foreground">{project.constructionType || "-"}</span>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <MapPin size={16} />
+                        <span>이동지역: <span className="font-medium text-foreground">{project.regionFull || project.region || "-"}</span></span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Calendar size={16} />
+                        <span>구축시작일: <span className="font-medium text-foreground">{project.constructionStartDate || "-"}</span></span>
+                      </div>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Calendar size={16} />
+                        <span>완료예정일: <span className="font-medium text-foreground">{project.constructionEndDate || "-"}</span></span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">

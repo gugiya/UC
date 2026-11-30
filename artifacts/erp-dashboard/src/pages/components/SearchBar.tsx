@@ -1,3 +1,4 @@
+import { useDashboardDepartment } from "@/lib/dashboardDepartment";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useGetProjects, getGetProjectsQueryKey } from "@workspace/api-client-react";
 import { Search, X } from "lucide-react";
@@ -17,6 +18,7 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export default function SearchBar({ week }: SearchBarProps) {
+  const { request } = useDashboardDepartment();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [sheetPerson, setSheetPerson] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export default function SearchBar({ week }: SearchBarProps) {
 
   const { data: allProjects } = useGetProjects(
     { week },
-    { query: { enabled: !!week && focused, queryKey: getGetProjectsQueryKey({ week }) } }
+    { request, query: { enabled: !!week && focused, queryKey: [...getGetProjectsQueryKey({ week }), request.headers ?? {}] } }
   );
 
   const trimmed = query.trim().toLowerCase();

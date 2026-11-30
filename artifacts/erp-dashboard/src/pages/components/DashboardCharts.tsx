@@ -1,3 +1,4 @@
+import { useDashboardDepartment } from "@/lib/dashboardDepartment";
 import React, { useMemo, useState } from "react";
 import {
   useGetDashboardSummary,
@@ -70,24 +71,26 @@ const statusChartConfig: ChartConfig = {
 };
 
 export default function DashboardCharts({ week }: DashboardChartsProps) {
+  const { request } = useDashboardDepartment();
   const { data: summary, isLoading: summaryLoading } = useGetDashboardSummary(
     { week },
-    { query: { enabled: !!week, queryKey: getGetDashboardSummaryQueryKey({ week }) } }
+    { request, query: { enabled: !!week, queryKey: [...getGetDashboardSummaryQueryKey({ week }), request.headers ?? {}] } }
   );
 
   const { data: persons, isLoading: personsLoading } = useGetByPerson(
     { week },
-    { query: { enabled: !!week, queryKey: getGetByPersonQueryKey({ week }) } }
+    { request, query: { enabled: !!week, queryKey: [...getGetByPersonQueryKey({ week }), request.headers ?? {}] } }
   );
 
   const { data: trend } = useGetWeeklyTrend({
-    query: { queryKey: getGetWeeklyTrendQueryKey() },
+    request,
+    query: { queryKey: [...getGetWeeklyTrendQueryKey(), request.headers ?? {}] },
   });
 
   // 세부지역(시군구) 지도용: 해당 주차 전체 프로젝트
   const { data: projects } = useGetProjects(
     { week },
-    { query: { enabled: !!week, queryKey: getGetProjectsQueryKey({ week }) } }
+    { request, query: { enabled: !!week, queryKey: [...getGetProjectsQueryKey({ week }), request.headers ?? {}] } }
   );
 
   // 구축상태별: 전체 상태 분포 (도넛)
@@ -181,6 +184,7 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
       name: p.name,
       표준공수: p.totalContractedHours,
       투입공수: p.totalInvestedHours,
+      미투입공수: Math.max(0, p.totalContractedHours - p.totalInvestedHours),
     }));
   }, [persons]);
 
@@ -634,13 +638,14 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
         <Card className="border-border">
           <CardHeader>
             <CardTitle className="text-base">담당자별 공수 분석</CardTitle>
-            <CardDescription>표준공수 대비 투입공수 (시간)</CardDescription>
+            <CardDescription>표준공수 · 투입공수 · 미투입공수 (시간)</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer
               config={{
                 표준공수: { label: "표준공수", color: "#94a3b8" },
                 투입공수: { label: "투입공수", color: "#6366f1" },
+                미투입공수: { label: "미투입공수", color: "#f59e0b" },
               }}
               className="max-h-[360px] w-full"
             >
@@ -655,6 +660,9 @@ export default function DashboardCharts({ week }: DashboardChartsProps) {
                 </Bar>
                 <Bar dataKey="투입공수" fill="#6366f1" radius={[3, 3, 0, 0]}>
                   <LabelList dataKey="투입공수" position="top" fontSize={11} fontWeight={600} />
+                </Bar>
+                <Bar dataKey="미투입공수" fill="#f59e0b" radius={[3, 3, 0, 0]}>
+                  <LabelList dataKey="미투입공수" position="top" fontSize={11} fontWeight={600} />
                 </Bar>
               </BarChart>
             </ChartContainer>

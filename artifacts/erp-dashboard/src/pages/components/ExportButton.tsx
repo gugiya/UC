@@ -1,3 +1,4 @@
+import { useDashboardDepartment } from "@/lib/dashboardDepartment";
 import React, { useState } from "react";
 import { useGetProjects, getGetProjectsQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -27,9 +28,10 @@ const COLUMNS: { key: string; label: string }[] = [
 ];
 
 export default function ExportButton({ week }: ExportButtonProps) {
+  const { request } = useDashboardDepartment();
   const { data: projects } = useGetProjects(
     { week },
-    { query: { enabled: !!week, queryKey: getGetProjectsQueryKey({ week }) } }
+    { request, query: { enabled: !!week, queryKey: [...getGetProjectsQueryKey({ week }), request.headers ?? {}] } }
   );
   const [exporting, setExporting] = useState(false);
 

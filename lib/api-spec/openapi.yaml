@@ -211,7 +211,7 @@ paths:
       operationId: adminSheetAccess
       tags: [admin]
       summary: 관리자 원본데이터 접근
-      description: 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
+      description: 비밀번호를 검증하고 성공 시 원본데이터 링크와 30분 유효한 관리자 토큰을 반환
       requestBody:
         required: true
         content:
@@ -249,6 +249,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+
+  /admin/sync:
+    post:
+      operationId: syncProjects
+      tags: [admin]
+      summary: 이번 주 팀원별 프로젝트 동기화 (이미 존재하는 주차는 건너뜀)
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+          description: 관리자 인증에서 받은 Bearer 토큰
+      responses:
+        "200":
+          description: 동기화 완료 또는 이미 존재하는 주차
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncProjectsResult"
+        "401":
+          description: 관리자 인증 만료
+        "409":
+          description: 동기화 진행 중
+        "500":
+          description: 동기화 실패
 
 components:
   schemas:
@@ -465,6 +491,9 @@ components:
           type: string
         status:
           type: string
+        constructionStatus:
+          type: string
+          description: N열 프로젝트 구축상태
         product:
           type: string
         module:
@@ -522,9 +551,38 @@ components:
       type: object
       required:
         - url
+        - token
       properties:
         url:
           type: string
+        token:
+          type: string
+
+    SyncProjectsResult:
+      type: object
+      required: [week, count, skipped]
+      properties:
+        week:
+          type: string
+        count:
+          type: integer
+        skipped:
+          type: boolean
+
+        totalMembers:
+          type: integer
+        syncedMembers:
+          type: integer
+        existingMembers:
+          type: integer
+        missingMembers:
+          type: array
+          items:
+            type: string
+        emptyMembers:
+          type: array
+          items:
+            type: string
 
     Error:
       type: object

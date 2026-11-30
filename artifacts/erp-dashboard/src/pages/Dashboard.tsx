@@ -1,7 +1,9 @@
+import { useDashboardDepartment } from "@/lib/dashboardDepartment";
 import React, { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetWeeks,
+  getGetWeeksQueryKey,
   useRefreshDashboard,
   useGetDashboardSummary,
   getGetDashboardSummaryQueryKey,
@@ -9,7 +11,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, BarChart3, X } from "lucide-react";
+import { LayoutGrid, List, BarChart3, X } from "lucide-react";
 import DashboardHeader from "./components/DashboardHeader";
 import DashboardSummarySection from "./components/DashboardSummarySection";
 import PersonGrid from "./components/PersonGrid";
@@ -22,7 +24,8 @@ const ALL = "__all__";
 const STATUS_OPTIONS = ["대기", "진행", "완료", "지연", "보류"] as const;
 
 export default function Dashboard() {
-  const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks();
+  const { request } = useDashboardDepartment();
+  const { data: weeks, isLoading: isWeeksLoading } = useGetWeeks({ request, query: { queryKey: [...getGetWeeksQueryKey(), request.headers ?? {}] } });
   const [selectedWeek, setSelectedWeek] = useState<string>("");
   const [adminOpen, setAdminOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -35,7 +38,7 @@ export default function Dashboard() {
 
   const { data: summary } = useGetDashboardSummary(
     { week: selectedWeek },
-    { query: { enabled: !!selectedWeek, queryKey: getGetDashboardSummaryQueryKey({ week: selectedWeek }) } }
+    { request, query: { enabled: !!selectedWeek, queryKey: [...getGetDashboardSummaryQueryKey({ week: selectedWeek }), request.headers ?? {}] } }
   );
 
   const hasFilter = statusFilter !== ALL || productFilter !== ALL || regionFilter !== ALL;
@@ -76,8 +79,15 @@ export default function Dashboard() {
         isRefreshing={isRefreshing}
         dataFetchedAt={summary?.dataFetchedAt}
       />
-      <AdminAccessDialog open={adminOpen} onOpenChange={setAdminOpen} />
+      <AdminAccessDialog open={adminOpen} onOpenChange={setAdminOpen} onSynced={(week) => {
+        setSelectedWeek(week);
+        void queryClient.invalidateQueries({ predicate: (q) => {
+          const key = q.queryKey[0];
+          return typeof key === "string" && (key.includes("/dashboard/") || key.includes("/capa"));
+        } });
+      }} />
       <main className="container mx-auto px-4 py-8 max-w-7xl space-y-8">
+        {!isWeeksLoading && weeks?.length === 0 && <p role="status" className="rounded-xl border bg-card p-8 text-center text-muted-foreground">선택한 부서의 등록된 구축 데이터가 없습니다.</p>}
         {selectedWeek && (
           <>
             <section aria-labelledby="summary-heading">
@@ -92,7 +102,7 @@ export default function Dashboard() {
                   <SearchBar week={selectedWeek} />
                 </div>
 
-                {activeTab === "cards" && (
+                {(activeTab === "cards" || activeTab === "list") && (
                   <>
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
                       <SelectTrigger className="w-[120px] h-9 bg-background" data-testid="select-filter-status">
@@ -150,17 +160,37 @@ export default function Dashboard() {
                   <TabsTrigger value="cards" className="gap-1.5">
                     <LayoutGrid size={15} /> 현황
                   </TabsTrigger>
+                  <TabsTrigger value="list" className="gap-1.5">
+                    <List size={15} /> 목록
+                  </TabsTrigger>
                   <TabsTrigger value="charts" className="gap-1.5">
                     <BarChart3 size={15} /> 그래프
                   </TabsTrigger>
                 </TabsList>
               </div>
 
+              {/* 프롬프트 분석 UI는 추후 재활성화를 위해 컴포넌트를 보존하고 숨김 처리합니다. */}
+
               <TabsContent value="cards" className="mt-6">
                 <section aria-labelledby="person-heading">
                   <h2 id="person-heading" className="sr-only">담당자별 현황</h2>
                   <PersonGrid
                     week={selectedWeek}
+                    status={statusFilter !== ALL ? statusFilter : undefined}
+                    product={productFilter !== ALL ? productFilter : undefined}
+                    region={regionFilter !== ALL ? regionFilter : undefined}
+                    hasFilter={hasFilter}
+                    onResetFilters={resetFilters}
+                  />
+                </section>
+              </TabsContent>
+
+              <TabsContent value="list" className="mt-6">
+                <section aria-labelledby="person-list-heading">
+                  <h2 id="person-list-heading" className="sr-only">담당자별 현황 목록</h2>
+                  <PersonGrid
+                    week={selectedWeek}
+                    view="list"
                     status={statusFilter !== ALL ? statusFilter : undefined}
                     product={productFilter !== ALL ? productFilter : undefined}
                     region={regionFilter !== ALL ? regionFilter : undefined}

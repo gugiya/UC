@@ -10,6 +10,8 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
+export const createDatabasePool = (connectionString: string) => new Pool({ connectionString });
+
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle(pool, { schema });
 

@@ -99,6 +99,8 @@ export interface Project {
   customer: string;
   pm: string;
   status: string;
+  /** N열 프로젝트 구축상태 */
+  constructionStatus?: string;
   product: string;
   module: string;
   progressStandard: string;
@@ -111,7 +113,7 @@ export interface Project {
   regionFull?: string;
   contractedHours?: number;
   investedHours?: number;
-  /** BX열 이동거리 (장거리/중거리/단거리) */
+  /** BW열 이동거리 (장거리/중거리/단거리) */
   travelDistance?: string;
   /** AA열 구축접수일 (YYYY년 MM월 N주차 형식) */
   constructionReceiptDate?: string;
@@ -130,6 +132,18 @@ export interface AdminAccessInput {
 
 export interface AdminAccessResult {
   url: string;
+  token: string;
+}
+
+export interface SyncProjectsResult {
+  totalMembers?: number;
+  syncedMembers?: number;
+  existingMembers?: number;
+  missingMembers?: string[];
+  emptyMembers?: string[];
+  week: string;
+  count: number;
+  skipped: boolean;
 }
 
 export interface Error {

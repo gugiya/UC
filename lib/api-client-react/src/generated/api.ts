@@ -33,6 +33,7 @@ import type {
   Project,
   RefreshResult,
   RegionStat,
+  SyncProjectsResult,
   WeeklyTrendPoint
 } from './api.schemas';
 
@@ -717,7 +718,7 @@ export const getAdminSheetAccessUrl = () => {
 }
 
 /**
- * 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
+ * 비밀번호를 검증하고 성공 시 원본데이터 링크와 30분 유효한 관리자 토큰을 반환
  * @summary 관리자 원본데이터 접근
  */
 export const adminSheetAccess = async (adminAccessInput: AdminAccessInput, options?: RequestInit): Promise<AdminAccessResult> => {
@@ -777,5 +778,75 @@ export const useAdminSheetAccess = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getAdminSheetAccessMutationOptions(options));
+    }
+
+export const getSyncProjectsUrl = () => {
+
+
+
+
+  return `/api/admin/sync`
+}
+
+/**
+ * @summary 이번 주 팀원별 프로젝트 동기화 (이미 존재하는 주차는 건너뜀)
+ */
+export const syncProjects = async ( options?: RequestInit): Promise<SyncProjectsResult> => {
+
+  return customFetch<SyncProjectsResult>(getSyncProjectsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getSyncProjectsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncProjects>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncProjects>>, TError,void, TContext> => {
+
+const mutationKey = ['syncProjects'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncProjects>>, void> = () => {
+
+
+          return  syncProjects(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncProjectsMutationResult = NonNullable<Awaited<ReturnType<typeof syncProjects>>>
+
+    export type SyncProjectsMutationError = ErrorType<void>
+
+    /**
+ * @summary 이번 주 팀원별 프로젝트 동기화 (이미 존재하는 주차는 건너뜀)
+ */
+export const useSyncProjects = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncProjects>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncProjects>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncProjectsMutationOptions(options));
     }
 

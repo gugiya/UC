@@ -102,6 +102,7 @@ export const GetProjectsResponseItem = zod.object({
   "customer": zod.string(),
   "pm": zod.string(),
   "status": zod.string(),
+  "constructionStatus": zod.string().optional().describe('N열 프로젝트 구축상태'),
   "product": zod.string(),
   "module": zod.string(),
   "progressStandard": zod.string(),
@@ -113,7 +114,7 @@ export const GetProjectsResponseItem = zod.object({
   "regionFull": zod.string().optional().describe('AT열 원본 이동지역 값 전체 (예 \"경남\/사천시\")'),
   "contractedHours": zod.number().optional(),
   "investedHours": zod.number().optional(),
-  "travelDistance": zod.string().optional().describe('BX열 이동거리 (장거리\/중거리\/단거리)'),
+  "travelDistance": zod.string().optional().describe('BW열 이동거리 (장거리\/중거리\/단거리)'),
   "constructionReceiptDate": zod.string().optional().describe('AA열 구축접수일 (YYYY년 MM월 N주차 형식)')
 })
 export const GetProjectsResponse = zod.array(GetProjectsResponseItem)
@@ -183,7 +184,7 @@ export const RefreshDashboardResponse = zod.object({
 
 
 /**
- * 비밀번호를 검증하고 성공 시 원본데이터(구글시트) 링크를 반환
+ * 비밀번호를 검증하고 성공 시 원본데이터 링크와 30분 유효한 관리자 토큰을 반환
  * @summary 관리자 원본데이터 접근
  */
 
@@ -194,7 +195,22 @@ export const AdminSheetAccessBody = zod.object({
 })
 
 export const AdminSheetAccessResponse = zod.object({
-  "url": zod.string()
+  "url": zod.string(),
+  "token": zod.string()
+})
+
+
+/**
+ * @summary 이번 주 팀원별 프로젝트 동기화 (이미 존재하는 주차는 건너뜀)
+ */
+export const SyncProjectsHeader = zod.object({
+  "Authorization": zod.string().describe('관리자 인증에서 받은 Bearer 토큰')
+})
+
+export const SyncProjectsResponse = zod.object({
+  "week": zod.string(),
+  "count": zod.number(),
+  "skipped": zod.boolean()
 })
 
 
