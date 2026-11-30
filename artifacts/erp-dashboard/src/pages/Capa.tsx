@@ -120,9 +120,21 @@ interface CapaPerson {
   details: CapaDetail[];
 }
 
+interface TeamBenchmark {
+  available: boolean;
+  memberCount?: number;
+  averageCapa?: number;
+  averageRegistered?: number;
+  averageWeighted?: number;
+  averageTrips?: number;
+  rank?: number | null;
+}
+
 interface CapaTrendPoint {
   week: string;
   averageCapa: number;
+  /** 일반 사용자: 팀 1인 평균 방문 건수(서버 집계) */
+  teamTripsAverage: number | undefined;
   persons: Array<{
     name: string;
     leaveDays: number;
@@ -426,6 +438,12 @@ export default function Capa() {
 
   const [trendLoading, setTrendLoading] =
     useState(false);
+
+  // 본인 데이터만 보는 일반 사용자는 팀 비교값을 서버 집계(평균·인원·순위)로 받아온다.
+  const isSelfOnly = access?.role === "user";
+
+  const [teamBenchmark, setTeamBenchmark] =
+    useState<TeamBenchmark | null>(null);
 
   // 구축현황 탭 배지: 같은 주차·부서의 진행 건수
   const { data: buildSummary } = useGetDashboardSummary(
@@ -851,11 +869,34 @@ export default function Capa() {
                   ) /
                   summaryPersons.length;
 
+                let teamAverageCapa = average;
+                let teamTripsAverage: number | undefined;
+
+                if (isSelfOnly) {
+                  const benchmarkResponse =
+                    await fetchCapa(
+                      `/api/capa/team-benchmark?${request.query}`,
+                    );
+
+                  if (benchmarkResponse.ok) {
+                    const benchmark =
+                      (await benchmarkResponse.json()) as TeamBenchmark;
+
+                    if (benchmark.available) {
+                      teamAverageCapa =
+                        benchmark.averageCapa ?? average;
+                      teamTripsAverage =
+                        benchmark.averageTrips;
+                    }
+                  }
+                }
+
                 return {
                   week:
                     request.label,
                   averageCapa:
-                    average,
+                    teamAverageCapa,
+                  teamTripsAverage,
                   persons:
                     summaryPersons,
                 };
@@ -897,6 +938,56 @@ export default function Capa() {
     dateFrom,
     dateTo,
   ]);
+
+  useEffect(() => {
+    if (!isSelfOnly || !data) {
+      setTeamBenchmark(null);
+      return;
+    }
+
+    let active = true;
+    const params = new URLSearchParams();
+
+    if (data.queryMode === "date" && data.dateFrom && data.dateTo) {
+      params.set("dateFrom", data.dateFrom);
+      params.set("dateTo", data.dateTo);
+    } else if (data.week) {
+      params.set("week", data.week);
+    }
+
+    void (async () => {
+      try {
+        const response = await fetchCapa(
+          `/api/capa/team-benchmark?${params.toString()}`,
+        );
+        const result = response.ok
+          ? ((await response.json()) as TeamBenchmark)
+          : null;
+        if (active) {
+          setTeamBenchmark(result?.available ? result : null);
+        }
+      } catch {
+        if (active) setTeamBenchmark(null);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [isSelfOnly, data]);
+
+  // 일반 사용자는 본인 1명만 보이므로 분석 대시보드를 개인 보기로 시작한다.
+  useEffect(() => {
+    if (
+      isSelfOnly &&
+      selectedDashboardPerson === "all" &&
+      data?.persons.length === 1
+    ) {
+      setSelectedDashboardPerson(
+        data.persons[0].name,
+      );
+    }
+  }, [isSelfOnly, data, selectedDashboardPerson]);
 
   async function unlockBusinessDays() {
     if (readOnly) return;
@@ -1904,6 +1995,31 @@ export default function Capa() {
       right.capa - left.capa,
   );
 
+  // 팀 비교 기준값: 일반 사용자는 서버 팀 집계, 그 외는 조회된 팀원 데이터
+  const teamAverageCapa =
+    teamBenchmark?.averageCapa ?? averageCapa;
+
+  const teamMemberCount =
+    teamBenchmark?.memberCount ?? memberRows.length;
+
+  const teamAverageRegistered =
+    teamBenchmark?.averageRegistered ??
+    (memberRows.length > 0
+      ? totalRegistered / memberRows.length
+      : 0);
+
+  function teamRankOf(name: string): number {
+    if (teamBenchmark?.rank) {
+      return teamBenchmark.rank;
+    }
+
+    return (
+      rankedRows.findIndex(
+        (row) => row.name === name,
+      ) + 1
+    );
+  }
+
   const totalCategoryEffort =
     dashboardCategories.reduce(
       (sum, item) =>
@@ -2118,23 +2234,20 @@ export default function Capa() {
       content: <>{longText}</>,
     });
   } else if (selectedMemberRow) {
-    const rank =
-      rankedRows.findIndex(
-        (row) =>
-          row.name ===
-          selectedMemberRow.name,
-      ) + 1;
+    const rank = teamRankOf(
+      selectedMemberRow.name,
+    );
 
-    const capaText = `CAPA ${selectedMemberRow.capa.toFixed(1)}% — 팀 평균(${averageCapa.toFixed(1)}%) 대비 ${
+    const capaText = `CAPA ${selectedMemberRow.capa.toFixed(1)}% — 팀 평균(${teamAverageCapa.toFixed(1)}%) 대비 ${
       selectedMemberRow.capa -
-        averageCapa >=
+        teamAverageCapa >=
       0
         ? "+"
         : ""
     }${(
       selectedMemberRow.capa -
-      averageCapa
-    ).toFixed(1)}%p, 팀 내 ${rank}위 / ${memberRows.length}명 (${capaStatus(selectedMemberRow.capa).label})`;
+      teamAverageCapa
+    ).toFixed(1)}%p, 팀 내 ${rank}위 / ${teamMemberCount}명 (${capaStatus(selectedMemberRow.capa).label})`;
 
     personReportLines.push({
       icon: "C",
@@ -2220,7 +2333,8 @@ export default function Capa() {
           week: point.week,
           mine: trendPointDistance(point),
           teamAverage:
-            point.persons.length > 0
+            point.teamTripsAverage ??
+            (point.persons.length > 0
               ? totalTrips(
                   sumDistances(
                     point.persons.map(
@@ -2229,7 +2343,7 @@ export default function Capa() {
                     ),
                   ),
                 ) / point.persons.length
-              : 0,
+              : 0),
         }))
       : [];
 
@@ -2298,7 +2412,7 @@ export default function Capa() {
               week={data?.week ?? selectedWeek}
               department={department}
               buildBadge={buildSummary ? `진행 ${buildSummary.statusCounts["진행"] || 0}` : null}
-              capaBadge={persons.length > 0 ? `평균 ${averageCapa.toFixed(1)}%` : null}
+              capaBadge={persons.length > 0 ? `${isSelfOnly ? "내 CAPA" : "평균"} ${averageCapa.toFixed(1)}%` : null}
             />
           </div>
 
@@ -2699,7 +2813,7 @@ export default function Capa() {
                 label: "분석 대시보드",
                 description: "팀/개인 요약 리포트 · 이동거리 · 업무유형 분석",
                 icon: BarChart3,
-                chip: persons.length > 0 ? `평균 ${averageCapa.toFixed(1)}%` : null,
+                chip: persons.length > 0 ? `${isSelfOnly ? "내 CAPA" : "평균"} ${averageCapa.toFixed(1)}%` : null,
               },
             ] as const
           ).map((tab) => {
@@ -2772,7 +2886,13 @@ export default function Capa() {
                     !isPersonView
                       ? "bg-foreground font-semibold text-background"
                       : "text-muted-foreground"
-                  }`}
+                  } disabled:cursor-not-allowed disabled:opacity-50`}
+                  disabled={isSelfOnly}
+                  title={
+                    isSelfOnly
+                      ? "본인 데이터만 조회할 수 있어 팀 비교는 개인 리포트에 반영됩니다"
+                      : undefined
+                  }
                   onClick={() => {
                     setSelectedDashboardPerson(
                       "all",
@@ -2894,13 +3014,9 @@ export default function Capa() {
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {isPersonView && selectedMemberRow
-                    ? `팀 내 ${
-                        rankedRows.findIndex(
-                          (row) =>
-                            row.name ===
-                            selectedMemberRow.name,
-                        ) + 1
-                      }위 · `
+                    ? `팀 내 ${teamRankOf(
+                        selectedMemberRow.name,
+                      )}위 / ${teamMemberCount}명 · `
                     : ""}
                   {previousTrendPoint ? (
                     <>
@@ -2919,7 +3035,7 @@ export default function Capa() {
                       />
                     </>
                   ) : (
-                    isPersonView ? `팀 평균 ${averageCapa.toFixed(1)}%` : `팀원 ${memberRows.length}명`
+                    isPersonView ? `팀 평균 ${teamAverageCapa.toFixed(1)}%` : `팀원 ${memberRows.length}명`
                   )}
                 </p>
               </Card>
@@ -2941,12 +3057,7 @@ export default function Capa() {
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {isPersonView
-                    ? `팀 1인 평균 ${(
-                        memberRows.length > 0
-                          ? totalRegistered /
-                            memberRows.length
-                          : 0
-                      ).toFixed(1)} M/D`
+                    ? `팀 1인 평균 ${teamAverageRegistered.toFixed(1)} M/D`
                     : "팀원 합계"}
                 </p>
               </Card>

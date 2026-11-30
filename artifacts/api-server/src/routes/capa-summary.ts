@@ -1,4 +1,4 @@
-import { ucContext } from "../lib/uc-access";
+import { departmentBenchmarkScope, ucContext } from "../lib/uc-access";
 import {
   Router,
   type IRouter,
@@ -1382,6 +1382,74 @@ router.get("/capa/summary", async (req, res) => {
     req.log.error({ err }, "Failed to load CAPA summary");
     res.status(err instanceof CapaQueryError ? 400 : 500).json({
       error: err instanceof CapaQueryError ? err.message : "CAPA 집계자료를 불러오지 못했습니다.",
+    });
+  }
+});
+
+// 일반 사용자(본인 데이터만 조회)용 팀 비교 집계. 개별 팀원 정보 없이 평균·인원·본인 순위만 응답한다.
+router.get("/capa/team-benchmark", async (req, res) => {
+  try {
+    const scope = ucContext.getStore();
+    const teamScope = await departmentBenchmarkScope(scope);
+    const selfName = scope?.names && scope.names.size === 1 ? [...scope.names][0] : null;
+
+    if (!teamScope || !selfName) {
+      res.json({ available: false });
+      return;
+    }
+
+    const summary = await ucContext.run(teamScope, () => getCapaSummary(req.query));
+    const persons = summary.persons as Array<{
+      name: string;
+      capa: number | null;
+      registeredEffort: number;
+      weightedEffort: number;
+      details: Array<{ category: string; distance: string }>;
+    }>;
+
+    if (persons.length === 0) {
+      res.json({ available: false });
+      return;
+    }
+
+    const capaOf = (person: (typeof persons)[number]) => person.capa ?? 0;
+    const sorted = [...persons].sort((left, right) => capaOf(right) - capaOf(left));
+    const selfIndex = sorted.findIndex((person) => person.name.trim() === selfName);
+
+    const distance = { long: 0, medium: 0, short: 0 };
+    for (const person of persons) {
+      for (const detail of person.details) {
+        if (detail.category === "제외") continue;
+        if (detail.distance === "장거리") distance.long += 1;
+        else if (detail.distance === "중거리") distance.medium += 1;
+        else if (detail.distance === "단거리") distance.short += 1;
+      }
+    }
+
+    const count = persons.length;
+    const sum = (pick: (person: (typeof persons)[number]) => number) =>
+      persons.reduce((total, person) => total + pick(person), 0);
+
+    res.json({
+      available: true,
+      department: teamScope.department,
+      week: summary.week,
+      memberCount: count,
+      averageCapa: roundValue(sum(capaOf) / count, 2),
+      averageRegistered: roundValue(sum((person) => person.registeredEffort) / count, 2),
+      averageWeighted: roundValue(sum((person) => person.weightedEffort) / count, 2),
+      averageTrips: roundValue((distance.long + distance.medium + distance.short) / count, 2),
+      averageDistance: {
+        long: roundValue(distance.long / count, 2),
+        medium: roundValue(distance.medium / count, 2),
+        short: roundValue(distance.short / count, 2),
+      },
+      rank: selfIndex >= 0 ? selfIndex + 1 : null,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to load CAPA team benchmark");
+    res.status(err instanceof CapaQueryError ? 400 : 500).json({
+      error: err instanceof CapaQueryError ? err.message : "팀 비교 자료를 불러오지 못했습니다.",
     });
   }
 });

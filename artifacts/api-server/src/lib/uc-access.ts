@@ -70,3 +70,16 @@ export const requireUcAccess:RequestHandler=async(req,res,next)=>{
   ucContext.run(scope,()=>next());
  }catch(err){req.log.error({err},"UC access verification failed");res.status(503).json({error:"UC 권한을 확인할 수 없습니다. 잠시 후 다시 시도해주세요."});}
 };
+
+/**
+ * 본인 데이터만 보는 일반 사용자가 팀 비교 리포트를 볼 수 있도록, 같은 부서 팀원 범위를 만든다.
+ * 이 범위로 계산한 결과는 반드시 집계값(평균·인원·순위)만 응답해야 한다. 개별 팀원 데이터는 노출 금지.
+ */
+export async function departmentBenchmarkScope(scope: UcScope | undefined): Promise<UcScope | null> {
+ if(!scope || scope.role !== "user" || !scope.department) return null;
+ const members = await pool.query<{name:string;is_excluded:boolean}>(`SELECT name,is_excluded FROM team_members t WHERE department=$1
+  AND NOT EXISTS (SELECT 1 FROM team_members other WHERE btrim(other.name)=btrim(t.name) AND other.department<>t.department)`,[scope.department]);
+ const names = new Set(members.rows.filter(member=>!member.is_excluded).map(member=>member.name.trim()));
+ if(!names.size) return null;
+ return { ...scope, role: "leader", names, canSelectDepartment: false };
+}
