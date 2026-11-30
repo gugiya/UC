@@ -3487,7 +3487,7 @@ export default function Capa() {
                     업무유형 구성
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    업무유형을 선택하면 아래에서 상세현황을 확인할 수 있습니다.
+                    업무유형을 선택하면 팝업으로 상세현황을 확인할 수 있습니다.
                   </p>
                 </div>
 
@@ -3614,14 +3614,24 @@ export default function Capa() {
               </Card>
             </div>
 
-            {selectedCategorySummary && (
-              <Card className="overflow-hidden border-primary/50">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+            <Dialog
+              open={!!selectedCategorySummary}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setSelectedDashboardCategory(null);
+                }
+              }}
+            >
+              <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-6xl gap-0 overflow-y-auto p-0 sm:max-w-6xl">
+                {selectedCategorySummary && (
+                <>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 pr-12">
                   <div>
-                    <h2 className="font-semibold">
+                    <DialogTitle className="font-semibold">
                       {selectedCategorySummary.label} 상세현황
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    </DialogTitle>
+                    <DialogDescription className="mt-1 text-sm text-muted-foreground">
                       총{" "}
                       {selectedCategorySummary.effort.toFixed(
                         1,
@@ -3631,21 +3641,9 @@ export default function Capa() {
                         selectedCategoryDetails.length
                       }
                       건
-                    </p>
+                    </DialogDescription>
                   </div>
 
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      setSelectedDashboardCategory(
-                        null,
-                      )
-                    }
-                  >
-                    닫기
-                  </Button>
                 </div>
 
                 <div className="grid gap-6 p-5 lg:grid-cols-[0.75fr_1.25fr]">
@@ -3760,8 +3758,11 @@ export default function Capa() {
                     </table>
                   </div>
                 </div>
-              </Card>
-            )}
+                </>
+                )}
+              </DialogContent>
+            </Dialog>
+
           </>
         )}
 
