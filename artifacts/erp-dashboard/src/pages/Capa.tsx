@@ -12,6 +12,7 @@ import {
   useGetDashboardSummary,
 } from "@workspace/api-client-react";
 import UcSectionTabs from "./components/UcSectionTabs";
+import FloatingPanel from "./components/FloatingPanel";
 import {
   CalendarDays,
   Calculator,
@@ -3614,37 +3615,20 @@ export default function Capa() {
               </Card>
             </div>
 
-            <Dialog
+            <FloatingPanel
               open={!!selectedCategorySummary}
-              onOpenChange={(open) => {
-                if (!open) {
-                  setSelectedDashboardCategory(null);
-                }
-              }}
+              onClose={() =>
+                setSelectedDashboardCategory(null)
+              }
+              title={`${selectedCategorySummary?.label ?? ""} 상세현황`}
+              subtitle={
+                selectedCategorySummary
+                  ? `총 ${selectedCategorySummary.effort.toFixed(1)} M/D · ${selectedCategoryDetails.length}건`
+                  : undefined
+              }
             >
-              <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-6xl gap-0 overflow-y-auto p-0 sm:max-w-6xl">
                 {selectedCategorySummary && (
                 <>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 pr-12">
-                  <div>
-                    <DialogTitle className="font-semibold">
-                      {selectedCategorySummary.label} 상세현황
-                    </DialogTitle>
-                    <DialogDescription className="mt-1 text-sm text-muted-foreground">
-                      총{" "}
-                      {selectedCategorySummary.effort.toFixed(
-                        1,
-                      )}{" "}
-                      M/D ·{" "}
-                      {
-                        selectedCategoryDetails.length
-                      }
-                      건
-                    </DialogDescription>
-                  </div>
-
-                </div>
 
                 <div className="grid gap-6 p-5 lg:grid-cols-[0.75fr_1.25fr]">
                   <div>
@@ -3690,7 +3674,10 @@ export default function Capa() {
 
                   <div className="overflow-x-auto">
                     <h3 className="mb-3 text-sm font-semibold">
-                      최근 업무내역
+                      업무내역{" "}
+                      <span className="font-normal text-muted-foreground">
+                        ({selectedCategoryDetails.length}건 · 최근 순)
+                      </span>
                     </h3>
 
                     <table className="w-full min-w-[650px] text-sm">
@@ -3716,7 +3703,6 @@ export default function Capa() {
 
                       <tbody>
                         {selectedCategoryDetails
-                          .slice(0, 10)
                           .map((detail) => (
                             <tr
                               key={
@@ -3760,8 +3746,7 @@ export default function Capa() {
                 </div>
                 </>
                 )}
-              </DialogContent>
-            </Dialog>
+            </FloatingPanel>
 
           </>
         )}
