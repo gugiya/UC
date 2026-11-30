@@ -28,6 +28,8 @@ import {
   Trash2,
   Unlock,
   Users,
+  ListChecks,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -2682,35 +2684,73 @@ export default function Capa() {
           </div>
         )}
 
-        <div className="flex items-center gap-1 rounded-lg border bg-card p-1">
-          <Button
-            type="button"
-            variant={
-              activeTab === "people"
-                ? "default"
-                : "ghost"
-            }
-            onClick={() =>
-              setActiveTab("people")
-            }
-          >
-            담당자별 CAPA
-          </Button>
-
-          <Button
-            type="button"
-            variant={
-              activeTab === "dashboard"
-                ? "default"
-                : "ghost"
-            }
-            onClick={() =>
-              setActiveTab("dashboard")
-            }
-          >
-            분석 대시보드
-          </Button>
-        </div>
+        <nav aria-label="업무 CAPA 메뉴" className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              {
+                key: "people",
+                label: "담당자별 CAPA",
+                description: "담당자별 공수·연차·마감 관리, 상세내역 확인",
+                icon: ListChecks,
+                chip: `${persons.length}명`,
+              },
+              {
+                key: "dashboard",
+                label: "분석 대시보드",
+                description: "팀/개인 요약 리포트 · 이동거리 · 업무유형 분석",
+                icon: BarChart3,
+                chip: persons.length > 0 ? `평균 ${averageCapa.toFixed(1)}%` : null,
+              },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeTab === tab.key;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative flex items-center gap-4 rounded-xl border-2 px-5 py-4 text-left transition-all ${
+                  isActive
+                    ? "border-primary bg-gradient-to-b from-primary/10 to-card shadow-md shadow-primary/15"
+                    : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
+                }`}
+              >
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                    isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <Icon size={21} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-[17px] font-extrabold ${isActive ? "text-primary" : "text-foreground"}`}>
+                    {tab.label}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground sm:text-[13px]">
+                    {tab.description}
+                  </span>
+                </span>
+                {tab.chip && (
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                      isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {tab.chip}
+                  </span>
+                )}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-[9px] left-1/2 hidden h-4 w-4 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-primary bg-card sm:block"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
         {activeTab === "dashboard" && (
           <>
