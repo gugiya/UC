@@ -1,6 +1,7 @@
 import { useDashboardDepartment } from "@/lib/dashboardDepartment";
 import { useUcAccess } from "@/lib/UcAccess";
 import {
+  Fragment,
   useEffect,
   useMemo,
   useState,
@@ -1412,11 +1413,6 @@ export default function Capa() {
       queryMode,
       trendData,
     ],
-  );
-
-  const selected = persons.find(
-    (person) =>
-      person.name === selectedPerson,
   );
 
   const totalRegistered =
@@ -3901,8 +3897,8 @@ export default function Capa() {
                       person.name;
 
                     return (
+                      <Fragment key={person.name}>
                       <tr
-                        key={person.name}
                         onClick={() =>
                           setSelectedPerson(
                             isSelected
@@ -3912,7 +3908,7 @@ export default function Capa() {
                         }
                         className={`cursor-pointer border-t transition-colors hover:bg-muted/40 ${
                           isSelected
-                            ? "bg-primary/5"
+                            ? "bg-primary/5 [&>td:first-child]:shadow-[inset_4px_0_0_hsl(var(--primary))]"
                             : ""
                         }`}
                       >
@@ -4062,27 +4058,37 @@ export default function Capa() {
                           )}
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
 
-        {selected && (
-          <Card className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
+                      {isSelected && (
+                        <tr className="cursor-default bg-muted/20">
+                          <td
+                            colSpan={
+                              CATEGORIES.length +
+                              10
+                            }
+                            className="px-4 pb-4 pt-0"
+                          >
+                            <div className="overflow-hidden rounded-lg border border-blue-200 border-l-4 border-l-primary bg-card text-left shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
               <div>
                 <h2 className="font-semibold">
-                  {selected.name} 상세내역
+                  {person.name} 상세내역
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  총 {selected.details.length}건
-                  {selected.unmatchedDistanceCount >
+                  총 {person.details.length}건
+                  {` · 등록 ${person.registeredEffort.toFixed(1)} M/D → 환산 ${person.weightedEffort.toFixed(1)} M/D`}
+                  {person.unmatchedDistanceCount >
                     0 &&
-                    ` · 거리 미분류 ${selected.unmatchedDistanceCount}건`}
+                    ` · 거리 미분류 ${person.unmatchedDistanceCount}건`}
                 </p>
+                <div className="mt-2">
+                  <DistancePills
+                    counts={countDistances(
+                      person.details,
+                    )}
+                    size="xs"
+                  />
+                </div>
               </div>
 
               <Button
@@ -4092,7 +4098,8 @@ export default function Capa() {
                   setSelectedPerson(null)
                 }
               >
-                닫기
+                접기
+                <ChevronUp size={15} />
               </Button>
             </div>
 
@@ -4131,7 +4138,7 @@ export default function Capa() {
                 </thead>
 
                 <tbody>
-                  {selected.details.map(
+                  {person.details.map(
                     (detail) => (
                       <tr
                         key={detail.id}
@@ -4147,7 +4154,7 @@ export default function Capa() {
                           <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <Select
                               disabled={
-                                readOnly || selected.isClosed
+                                readOnly || person.isClosed
                               }
                               value={
                                 detail.category
@@ -4230,8 +4237,18 @@ export default function Capa() {
                 </tbody>
               </table>
             </div>
-          </Card>
-        )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
           </>
         )}
         <Dialog
