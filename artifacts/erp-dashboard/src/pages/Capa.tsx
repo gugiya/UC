@@ -3672,7 +3672,7 @@ export default function Capa() {
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="min-w-0">
                     <h3 className="mb-3 text-sm font-semibold">
                       업무내역{" "}
                       <span className="font-normal text-muted-foreground">
@@ -3680,13 +3680,13 @@ export default function Capa() {
                       </span>
                     </h3>
 
-                    <table className="w-full min-w-[650px] text-sm">
+                    <table className="w-full table-fixed break-words text-sm">
                       <thead className="bg-muted/60 text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2 text-left">
+                          <th className="w-[104px] px-3 py-2 text-left">
                             투입일
                           </th>
-                          <th className="px-3 py-2 text-left">
+                          <th className="w-[72px] px-3 py-2 text-left">
                             담당자
                           </th>
                           <th className="px-3 py-2 text-left">
@@ -3695,7 +3695,7 @@ export default function Capa() {
                           <th className="px-3 py-2 text-left">
                             진행내용
                           </th>
-                          <th className="px-3 py-2 text-center">
+                          <th className="w-[56px] px-3 py-2 text-center">
                             공수
                           </th>
                         </tr>
