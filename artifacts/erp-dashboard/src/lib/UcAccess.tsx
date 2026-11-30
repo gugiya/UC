@@ -6,7 +6,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Card,CardContent,CardDescription,CardHeader,CardTitle} from '@/components/ui/card';
-export interface UcIdentity{userId:string;displayName:string;role:'admin'|'viewer'|'leader'|'user';department:string|null;scopeKey:string;departments:string[]}
+export interface UcIdentity{userId:string;displayName:string;role:'admin'|'viewer'|'leader'|'user';department:string|null;scopeKey:string;departments:string[];canSelectDepartment?:boolean}
 const Context=createContext<UcIdentity|null>(null);
 export const useUcAccess=()=>useContext(Context);
 const login='https://auth.gugiya.net/?returnTo='+encodeURIComponent('https://uc.gugiya.net/');
@@ -28,7 +28,7 @@ export function UcGate({children}:{children:ReactNode}){
  if(bypass)return <>{children}</>;
  if(checking)return <main className="min-h-screen bg-slate-100 flex items-center justify-center"><div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin"/>로그인 상태 확인 중</div></main>;
  if(!user)return <UcLogin gateError={error} onLoggedIn={check}/>;
- const label=user.role==='admin'?'전체 관리자 · 전체 부서':user.role==='viewer'?'전체 조회 · 조회 전용':user.role==='leader'?`${user.department} · 팀장 · 조회 전용`:`${user.department} · 본인 데이터 · 조회 전용`;
+ const label=user.role==='admin'?'전체 관리자 · 전체 부서':user.role==='viewer'?(user.department?`${user.department} · 부서 조회 · 조회 전용`:'전체 조회 · 전체 부서 · 조회 전용'):user.role==='leader'?`${user.department} · 팀장 · 조회 전용`:`${user.department} · 본인 데이터 · 조회 전용`;
  return <Context.Provider value={user}><div className="border-b bg-slate-900 px-4 py-2 text-xs text-white flex flex-wrap justify-end items-center gap-3"><span>{user.displayName} · {label}</span><a className="underline" href={login+'&logout=1'}>계정 전환</a></div><div key={last.current}>{children}</div></Context.Provider>;
 }
 // Mirrors the auth.gugiya.net login card (migration-tool/src/pages/login.tsx).

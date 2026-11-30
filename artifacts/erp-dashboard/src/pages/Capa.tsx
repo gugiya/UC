@@ -2297,7 +2297,7 @@ export default function Capa() {
           <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground whitespace-nowrap">부서 조회</span>
-              <Select value={department || access?.department || "__all_departments__"} disabled={access?.role !== "admin"} onValueChange={value => {
+              <Select value={department || access?.department || "__all_departments__"} disabled={!(access?.canSelectDepartment ?? access?.role === "admin")} onValueChange={value => {
                 const url = new URL(window.location.href);
                 if(value === "__all_departments__") url.searchParams.delete("department"); else url.searchParams.set("department",value);
                 if(selectedWeek) url.searchParams.set("week",selectedWeek);
@@ -2308,7 +2308,7 @@ export default function Capa() {
                 }
                 window.location.assign(url.toString());
               }}>
-                <SelectTrigger aria-label="CAPA 조회 부서 선택" title={access?.role === "admin" ? "조회할 부서를 선택하세요" : "계정에 지정된 조회 범위로 고정됩니다"} className="h-10 w-[170px] bg-background"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="CAPA 조회 부서 선택" title={(access?.canSelectDepartment ?? access?.role === "admin") ? "조회할 부서를 선택하세요" : "계정에 지정된 조회 범위로 고정됩니다"} className="h-10 w-[170px] bg-background"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="__all_departments__">전체 부서</SelectItem>{(access?.departments ?? []).map(value=><SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
               </Select>
             </div>

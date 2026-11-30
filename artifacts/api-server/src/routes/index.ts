@@ -25,8 +25,8 @@ router.use(requireUcAccess);
 router.get("/uc/session", async (req,res) => {
  try {
  const scope=res.locals.ucScope;
- const departments=scope.role === "admin" ? (await pool.query<{department:string}>("SELECT DISTINCT department FROM team_members ORDER BY department")).rows.map(row=>row.department) : (scope.department ? [scope.department] : []);
- res.json({departments,userId:scope.userId,displayName:scope.displayName,role:scope.role,department:scope.department,scopeKey:createHash("sha256").update(JSON.stringify(scope.names===null?null:[...scope.names].sort())).digest("hex")});
+ const departments=scope.canSelectDepartment ? (await pool.query<{department:string}>("SELECT DISTINCT department FROM team_members ORDER BY department")).rows.map(row=>row.department) : (scope.department ? [scope.department] : []);
+ res.json({departments,canSelectDepartment:scope.canSelectDepartment,userId:scope.userId,displayName:scope.displayName,role:scope.role,department:scope.department,scopeKey:createHash("sha256").update(JSON.stringify(scope.names===null?null:[...scope.names].sort())).digest("hex")});
  } catch(err) {req.log.error({err},"Failed to load UC departments");res.status(503).json({error:"부서 목록을 불러오지 못했습니다."});}
 });
 router.use(dashboardAnalysisRouter);
